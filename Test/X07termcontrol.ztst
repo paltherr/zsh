@@ -1,7 +1,7 @@
 # Tests for terminal control sequences emitted by zsh
 %prep
   if ( zmodload zsh/zpty 2>/dev/null ); then
-    . $ZTST_srcdir/comptest
+    . $ZTST_comptest
     comptestinit -v &&
     {
       # Not testing termcap based sequences here so the zle transformation
