@@ -152,7 +152,8 @@ if ! rm -rf $ZTST_rundir || ! mkdir -p $ZTST_rundir || ! chmod go-w $ZTST_rundir
 fi
 cd $ZTST_rundir
 
-: ${TMPPREFIX:=/tmp/zsh}
+# Create all temporary files inside the test specific run directory.
+TMPPREFIX=$ZTST_rundir/zsh
 
 # Temporary files for redirection inside tests.
 ZTST_in=${ZTST_rundir}/ztst.in
