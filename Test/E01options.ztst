@@ -133,9 +133,9 @@
 0:ALL_EXPORT option
 >scalar-export
 >scalar
-  
-  # Count the number of directories on the stack.  Don't care what they are.
-  dircount() { dirs -v | tail -1 | awk '{ print $1 + 1}'; }
+
+  # Count the number of directories on the stack by counting lines in `dirs -p`
+  dircount() { echo ${#${"${ dirs -p}"//[^$'\n']}} }
   unsetopt autopushd
   cd tmpcd
   dircount
