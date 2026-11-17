@@ -99,13 +99,14 @@ integer ZTST_testfailed=0
 
 # Report failure.  Note that all output regarding the tests goes to stdout.
 # That saves an unpleasant mixture of stdout and stderr to sort out.
-ZTST_testfailed() 1>&$ZTST_fd {
-  print -r "Test $ZTST_testname failed: $1"
+ZTST_testfailed_ln() 1>&$ZTST_fd {
+  local ln=${${1/#%0}:+$1:}
+  print -r - "$ZTST_testname:$ln Test failed: $2"
   if [[ -n $ZTST_message ]]; then
     print -r "Was testing: $ZTST_message"
   fi
   [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_failcolor}"
-  print -rn - "$ZTST_testname: test failed."
+  print -rn - "$ZTST_testname:$ln test failed."
   [[ -n $ZTST_failcolor ]] && print -rnP %f
   print
   if [[ -n $ZTST_failmsg ]]; then
@@ -119,13 +120,14 @@ $ZTST_failmsg"
   (( ++ZTST_failures ))
   return 1
 }
-ZTST_testxpassed() 1>&$ZTST_fd {
-  print -r "Test $ZTST_testname was expected to fail, but passed."
+ZTST_testxpassed_ln() 1>&$ZTST_fd {
+  local ln=${${1/#%0}:+$1:}
+  print -r - "$ZTST_testname:$ln Test was expected to fail, but passed."
   if [[ -n $ZTST_message ]]; then
     print -r "Was testing: $ZTST_message"
   fi
   [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_failcolor}"
-  print -rn - "$ZTST_testname: test XPassed."
+  print -rn - "$ZTST_testname:$ln test XPassed."
   [[ -n $ZTST_failcolor ]] && print -rnP %f
   print
   if [[ -n $ZTST_failmsg ]]; then
@@ -155,10 +157,12 @@ ZTST_hashmark() 1>&$ZTST_fd {
 # If the currently running zsh and ztst.zsh aren't the ones found
 # under ZTST_objroot and ZTST_srcroot, something is deeply wrong.
 if [[ ! $ZTST_zsh -ef $ZSH_EXEPATH ]]; then
-  ZTST_testfailed "inconsistent object root: $ZTST_zsh != $ZSH_EXEPATH"
+  ZTST_testfailed_ln 0 \
+      "inconsistent object root: $ZTST_zsh != $ZSH_EXEPATH"
 fi
 if [[ ! $ZTST_srcroot/Test/ztst.zsh -ef $0 ]]; then
-  ZTST_testfailed "inconsistent source root: $ZTST_srcroot/Test/ztst.zsh != $0"
+  ZTST_testfailed_ln 0 \
+      "inconsistent source root: $ZTST_srcroot/Test/ztst.zsh != $0"
 fi
 
 # The test specific run directory
@@ -177,7 +181,8 @@ ZTST_tout=${ZTST_rundir}/ztst.tout
 ZTST_terr=${ZTST_rundir}/ztst.terr
 
 if [[ ! -r $ZTST_testfile ]]; then
-  ZTST_testfailed "can't read test file."
+  ZTST_testfailed_ln 0 \
+      "can't read test file."
   exit 1
 fi
 
@@ -214,7 +219,8 @@ ZTST_getsect() {
 
   while [[ $ZTST_curline != '%'(#b)([[:alnum:]]##)(*) ]]; do
     if [[ ZTST_testfailed -eq 0 && $ZTST_curline != [[:blank:]]# ]]; then
-      ZTST_testfailed "found bad line:
+      ZTST_testfailed_ln $ZTST_curline_ln \
+          "found bad line:
 $ZTST_curline"
     fi
     ZTST_getline || return 1
@@ -268,7 +274,7 @@ $ZTST_redir"
     ;;
     ('?') fn=$ZTST_err
     ;;
-    (*)  ZTST_testfailed "bad redir operator: $char"
+    (*)  ZTST_testfailed_ln $ZTST_curline_ln "bad redir operator: $char"
     return 1
     ;;
   esac
@@ -301,7 +307,8 @@ ZTST_execchunk() {
 
 ZTST_attr() {
   if ZTST_getchunk; then
-    ZTST_testfailed "code chunks not allowed in \`attr' section, found:
+    ZTST_testfailed_ln $ZTST_code_ln \
+        "code chunks not allowed in \`attr' section, found:
 $ZTST_code"
   fi
 }
@@ -310,7 +317,8 @@ ZTST_prep() {
   while [[ ZTST_testfailed -eq 0 && -z $ZTST_unimplemented ]] && ZTST_getchunk; do
     ZTST_execchunk >/dev/null
     if (( ZTST_status )); then
-      ZTST_testfailed "non-zero status from preparation code:
+      ZTST_testfailed_ln $ZTST_code_ln \
+          "non-zero status from preparation code:
 $ZTST_code"
     fi
   done
@@ -452,7 +460,8 @@ $ZTST_curline"
 	    ZTST_message=${match[3]:+${match[3][2,-1]}}
             (( ZTST_message_ln=ZTST_curline_ln ))
 	  else
-	    ZTST_testfailed "expecting test status at:
+	    ZTST_testfailed_ln $ZTST_curline_ln \
+                "expecting test status at:
 $ZTST_curline"
             break 2
 	  fi
@@ -486,7 +495,8 @@ $ZTST_curline"
 	  found=1
           ;;
         (*)
-          ZTST_testfailed "found bad line:
+          ZTST_testfailed_ln $ZTST_curline_ln \
+              "found bad line:
 $ZTST_curline"
           break 2
           ;;
@@ -503,7 +513,8 @@ $ZTST_curline"
       ZTST_execchunk <$ZTST_in >$ZTST_tout 2>$ZTST_terr
 
       if [[ -n $ZTST_unimplemented ]]; then
-        ZTST_testfailed "ZTST_unimplemented set outside of \`prep' section:
+        ZTST_testfailed_ln $ZTST_code_ln \
+            "ZTST_unimplemented set outside of \`prep' section:
 $ZTST_code"
         ZTST_unimplemented=
         if (( ZTST_continue ));then continue; else return 1; fi
@@ -530,7 +541,8 @@ $ZTST_code"
           ZTST_verbose 1 "Test failed, as expected."
           continue
         fi
-	ZTST_testfailed "bad status $ZTST_status, expected $ZTST_xstatus from:
+        ZTST_testfailed_ln $ZTST_message_ln \
+            "bad status $ZTST_status, expected $ZTST_xstatus from:
 $ZTST_code${$(<$ZTST_terr):+
 Error output:
 $(<$ZTST_terr)}"
@@ -553,7 +565,8 @@ $(<$ZTST_terr)"
           ZTST_verbose 1 "Test failed, as expected."
           continue
         fi
-	ZTST_testfailed "output differs from expected as shown above for:
+        ZTST_testfailed_ln $ZTST_message_ln \
+            "output differs from expected as shown above for:
 $ZTST_code${$(<$ZTST_terr):+
 Error output:
 $(<$ZTST_terr)}"
@@ -569,12 +582,13 @@ $(<$ZTST_terr)}"
           ZTST_verbose 1 "Test failed, as expected."
           continue
         fi
-	ZTST_testfailed "error output differs from expected as shown above for:
+	ZTST_testfailed_ln $ZTST_message_ln \
+            "error output differs from expected as shown above for:
 $ZTST_code"
         continue
       fi
       if (( expected_to_fail )); then
-        ZTST_testxpassed
+        ZTST_testxpassed_ln $ZTST_message_ln
         continue
       fi
     fi
@@ -595,7 +609,8 @@ $ZTST_code"
 ZTST_boot_and_run() {
   # Setup the test specific run directory.
   if ! rm -rf -- $ZTST_rundir || ! mkdir -p -- $ZTST_rundir || ! chmod -- go-w $ZTST_rundir; then
-    ZTST_testfailed "can't create $ZTST_rundir for exclusive use."
+    ZTST_testfailed_ln 0 \
+        "can't create $ZTST_rundir for exclusive use."
   fi
 
   # Process test attributes specified on "attr" section.
@@ -608,7 +623,8 @@ ZTST_boot_and_run() {
           mutetty=1
           ;;
         (*)
-          ZTST_testfailed "unrecognized attribute for \`attr' section: $attr"
+          ZTST_testfailed_ln $ZTST_cursect_ln \
+              "unrecognized attribute for \`attr' section: $attr"
           ;;
       esac
     done
@@ -637,7 +653,8 @@ ZTST_boot_and_run() {
 
   # Handle exits caused by OS signals.
   if (( result > 128 )); then
-    ZTST_testfailed "caught signal SIG$signals[result - 127]."
+    ZTST_testfailed_ln 0 \
+        "caught signal SIG$signals[result - 127]."
     return 1
   fi
   return result
@@ -661,21 +678,24 @@ typeset -A ZTST_sects=(attr 0 prep 0 test 0 clean 0)
 ZTST_unimplemented=
 while ZTST_getsect; do
   if (( $ZTST_sects[$ZTST_cursect] )); then
-    ZTST_testfailed "duplicate \`$ZTST_cursect' section not allowed"
+    ZTST_testfailed_ln $ZTST_cursect_ln \
+        "duplicate \`$ZTST_cursect' section not allowed"
     continue
   fi
   ZTST_sects[$ZTST_cursect]=1
   case $ZTST_cursect in
     (attr)
       if (( $ZTST_sects[prep] || $ZTST_sects[test] )); then
-        ZTST_testfailed "\`attr' section must come first"
+        ZTST_testfailed_ln $ZTST_cursect_ln \
+            "\`attr' section must come first"
       else
         ZTST_attr
       fi
       ;;
     (prep)
       if (( $ZTST_sects[test] )); then
-        ZTST_testfailed "\`prep' section must come before \`test' section"
+        ZTST_testfailed_ln $ZTST_cursect_ln \
+            "\`prep' section must come before \`test' section"
       else
         ZTST_prep
         [[ -z $ZTST_unimplemented ]] || break
@@ -686,13 +706,15 @@ while ZTST_getsect; do
       ;;
     (clean)
       if (( ! $ZTST_sects[test] )); then
-        ZTST_testfailed "\`clean' section must come after \`test' section"
+        ZTST_testfailed_ln $ZTST_cursect_ln \
+            "\`clean' section must come after \`test' section"
       else
         ZTST_clean
       fi
       ;;
     *)
-      ZTST_testfailed "bad section name: $ZTST_cursect"
+      ZTST_testfailed_ln $ZTST_cursect_ln \
+          "bad section name: $ZTST_cursect"
       ;;
   esac
 done

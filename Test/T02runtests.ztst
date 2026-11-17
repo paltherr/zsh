@@ -44,10 +44,10 @@
   '
   FAIL_STDOUT=${| dedent-text '
     fail.ztst: starting.
-    Test fail.ztst failed: bad status 1, expected 0 from:
+    fail.ztst:3: Test failed: bad status 1, expected 0 from:
       false
     Was testing: test
-    '${FAIL}'fail.ztst: test failed.'${f}'
+    '${FAIL}'fail.ztst:3: test failed.'${f}'
     \
   '}
 
@@ -180,7 +180,7 @@
   '
 1q:interrupted test
 >interrupted.ztst: starting.
->Test interrupted.ztst failed: caught signal SIGSEGV.
+>interrupted.ztst: Test failed: caught signal SIGSEGV.
 >${FAIL}interrupted.ztst: test failed.${f}
 >
 >${FAIL}***********************************************
