@@ -10,17 +10,9 @@
 
   typeset -gi isnfs
   [[ "$(find . -prune -fstype nfs 2>/dev/null)" == "." ]] && isnfs=1
-  if (( isnfs )) &&
-    (cd -q ${ZTST_tmp} >/dev/null 2>&1 &&
-     [[ "$(find . -prune -fstype nfs 2>/dev/null)" != "." ]]); then
-    filetmpprefix=${ZTST_tmp}/condtest-$$-
-    isnfs=0
-  else
-    filetmpprefix=
-  fi
-  newnewnew=${filetmpprefix}newnewnew
-  unmodified=${filetmpprefix}unmodified
-  zlnfs=${filetmpprefix}zlnfs
+  newnewnew=newnewnew
+  unmodified=unmodified
+  zlnfs=zlnfs
 
   touch $unmodified
 

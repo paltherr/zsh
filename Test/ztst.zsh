@@ -153,24 +153,19 @@ fi
 cd $ZTST_rundir
 
 : ${TMPPREFIX:=/tmp/zsh}
-ZTST_tmp=${TMPPREFIX}.ztst.$$
-if ! rm -f $ZTST_tmp || ! mkdir -p $ZTST_tmp || ! chmod go-w $ZTST_tmp; then
-  ZTST_testfailed "can't create $ZTST_tmp for exclusive use."
-  exit 1
-fi
 
 # Temporary files for redirection inside tests.
-ZTST_in=${ZTST_tmp}/ztst.in
+ZTST_in=${ZTST_rundir}/ztst.in
 # hold the expected output
-ZTST_out=${ZTST_tmp}/ztst.out
-ZTST_err=${ZTST_tmp}/ztst.err
+ZTST_out=${ZTST_rundir}/ztst.out
+ZTST_err=${ZTST_rundir}/ztst.err
 # hold the actual output from the test
-ZTST_tout=${ZTST_tmp}/ztst.tout
-ZTST_terr=${ZTST_tmp}/ztst.terr
+ZTST_tout=${ZTST_rundir}/ztst.tout
+ZTST_terr=${ZTST_rundir}/ztst.terr
 
 ZTST_cleanup() {
   cd $ZTST_rundir
-  rm -rf $ZTST_rundir/dummy.tmp $ZTST_rundir/*.tmp(N) ${ZTST_tmp}
+  rm -rf $ZTST_rundir/dummy.tmp $ZTST_rundir/*.tmp(N)
 }
 
 # This cleanup always gets performed, even if we abort.  Later,
