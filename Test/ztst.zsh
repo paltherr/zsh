@@ -164,19 +164,6 @@ ZTST_err=${ZTST_rundir}/ztst.err
 ZTST_tout=${ZTST_rundir}/ztst.tout
 ZTST_terr=${ZTST_rundir}/ztst.terr
 
-ZTST_cleanup() {
-  cd $ZTST_rundir
-  rm -rf $ZTST_rundir/dummy.tmp $ZTST_rundir/*.tmp(N)
-}
-
-# This cleanup always gets performed, even if we abort.  Later,
-# we should try and arrange that any test-specific cleanup
-# always gets called as well.
-##trap 'print cleaning up...
-##ZTST_cleanup' INT QUIT TERM
-# Make sure it's clean now.
-rm -rf dummy.tmp *.tmp
-
 if [[ ! -r $ZTST_testfile ]]; then
   ZTST_testfailed "can't read test file."
   exit 1
@@ -594,7 +581,7 @@ while [[ -z "$ZTST_unimplemented" ]] && ZTST_getsect $ZTST_skipok; do
     (prep) if (( ${ZTST_sects[prep]} + ${ZTST_sects[test]} + \
 	        ${ZTST_sects[clean]} )); then
 	    ZTST_testfailed "\`prep' section must come first"
-	    break   # skip %test and %clean sections, but run ZTST_cleanup
+	    break   # skip %test and %clean sections
 	  fi
 	  ZTST_prep || ZTST_skipok=1
 	  ZTST_sects[prep]=1
@@ -602,7 +589,7 @@ while [[ -z "$ZTST_unimplemented" ]] && ZTST_getsect $ZTST_skipok; do
     (test)
 	  if (( ${ZTST_sects[test]} + ${ZTST_sects[clean]} )); then
 	    ZTST_testfailed "bad placement of \`test' section"
-	    break   # skip %clean section, but run ZTST_cleanup
+	    break   # skip %clean section
 	  fi
           if [[ -z "$ZTST_skipok" ]]; then  # if no error in %prep
             # careful here: we can't execute ZTST_test before || or &&
@@ -632,5 +619,4 @@ if [[ -n "$ZTST_unimplemented" ]]; then
 elif (( ! $ZTST_testfailed )); then
   print "$ZTST_testname: all tests successful."
 fi
-ZTST_cleanup
 exit $(( ZTST_testfailed ))
