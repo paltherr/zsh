@@ -145,25 +145,6 @@ ZTST_hashmark() {
   (( SECONDS > COLUMNS+1 && (SECONDS -= COLUMNS) ))
 }
 
-# Setup test specific run directory and cd into it.
-ZTST_rundir=$ZTST_objroot/Test/rundirs.tmp/${${ZTST_testfile#$ZTST_srcroot/Test/}%.ztst}
-if ! rm -rf $ZTST_rundir || ! mkdir -p $ZTST_rundir || ! chmod go-w $ZTST_rundir; then
-  ZTST_testfailed "can't create $ZTST_rundir for exclusive use."
-  exit 1
-fi
-
-# Create all temporary files inside the test specific run directory.
-TMPPREFIX=$ZTST_rundir/zsh
-
-# Temporary files for redirection inside tests.
-ZTST_in=${ZTST_rundir}/ztst.in
-# hold the expected output
-ZTST_out=${ZTST_rundir}/ztst.out
-ZTST_err=${ZTST_rundir}/ztst.err
-# hold the actual output from the test
-ZTST_tout=${ZTST_rundir}/ztst.tout
-ZTST_terr=${ZTST_rundir}/ztst.terr
-
 if [[ ! -r $ZTST_testfile ]]; then
   ZTST_testfailed "can't read test file."
   exit 1
@@ -624,9 +605,28 @@ ZTST_boot() {
   exit result
 }
 
+# Test script specific run directory
+ZTST_rundir=$ZTST_objroot/Test/rundirs.tmp/${${ZTST_testfile#$ZTST_srcroot/Test/}%.ztst}
+
 if (( ZTST_booted )); then
   cd $ZTST_rundir
+
+  # Create all temporary files inside the test script specific run directory.
+  TMPPREFIX=$ZTST_rundir/zsh
+
+  # Temporary files for redirection inside tests.
+  ZTST_in=${ZTST_rundir}/ztst.in
+  # hold the expected output
+  ZTST_out=${ZTST_rundir}/ztst.out
+  ZTST_err=${ZTST_rundir}/ztst.err
+  # hold the actual output from the test
+  ZTST_tout=${ZTST_rundir}/ztst.tout
+  ZTST_terr=${ZTST_rundir}/ztst.terr
+
   ZTST_run
+elif ! rm -rf $ZTST_rundir || ! mkdir -p $ZTST_rundir || ! chmod go-w $ZTST_rundir; then
+  ZTST_testfailed "can't create $ZTST_rundir for exclusive use."
+  exit 1
 else
   ZTST_boot
 fi
