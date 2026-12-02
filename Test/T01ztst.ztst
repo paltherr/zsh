@@ -643,6 +643,34 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 # Test attributes
 
   ztst-text FN '
+    %attr mutetty
+    %prep
+      echo prep >&$ZTST_fd
+      echo tty1 >/dev/tty
+    %test
+      echo test >&$ZTST_fd
+      echo tty2 >/dev/tty
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+      echo tty3 >/dev/tty
+  ' && {
+    local FNrundir=$ZTST_objroot/Test/rundirs.tmp/${ZTST_rundir##($ZTST_srcroot/Test/|/)}/FN
+    echo "# Captured tty"
+    print -r - ${"$(<$FNrundir/ztst-zpty-tty.log)"//$'\r'}
+  }
+0q:test attribute "mutetty"
+>FN: starting.
+>prep
+>test
+>clean
+>FN: all tests successful.
+># Captured tty
+>tty1
+>tty2
+>tty3
+
+  ztst-text FN '
     %attr bad-attribute
     %prep
       echo prep >&$ZTST_fd
