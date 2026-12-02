@@ -157,6 +157,8 @@ exec {ZTST_input}<$ZTST_testfile
 ZTST_curline=''
 # The current section being run
 ZTST_cursect=''
+# The current section's arguments
+ZTST_cursect_args=()
 
 # Get a new input line.  Don't mangle spaces; set IFS locally to empty.
 # We shall skip comments at this level.
@@ -175,7 +177,7 @@ ZTST_getline() {
 ZTST_getsect() {
   local match mbegin mend
 
-  while [[ $ZTST_curline != '%'(#b)([[:alnum:]]##)* ]]; do
+  while [[ $ZTST_curline != '%'(#b)([[:alnum:]]##)(*) ]]; do
     ZTST_getline || return 1
     [[ $ZTST_curline = [[:blank:]]# ]] && continue
     if [[ $# -eq 0 && $ZTST_curline != '%'[[:alnum:]]##* ]]; then
@@ -187,6 +189,7 @@ $ZTST_curline"
   # have the next line ready waiting
   ZTST_getline
   ZTST_cursect=${match[1]}
+  ZTST_cursect_args=(${(s: :)match[2]})
   ZTST_verbose 2 "ZTST_getsect: read section name: $ZTST_cursect"
   return 0
 }
@@ -559,8 +562,6 @@ ZTST_run() {
 typeset -A ZTST_sects
 ZTST_sects=(attr 0 prep 0 test 0 clean 0)
 
-print "$ZTST_testname: starting."
-
 # Now go through all the different sections until the end.
 # prep section may set ZTST_unimplemented, in this case the actual
 # tests will be skipped
@@ -612,6 +613,21 @@ done
 }
 
 ZTST_boot() {
+  print "$ZTST_testname: starting."
+  ZTST_getsect || return
+
+  if [[ $ZTST_cursect = attr ]]; then
+    local attr
+    for attr in $ZTST_cursect_args; do
+      case $attr in
+        (*)
+          ZTST_testfailed "unrecognized attribute: $attr"
+          return
+          ;;
+      esac
+    done
+  fi
+
   ZTST_booted=1 $ZTST_zsh +Z -f $ZTST_srcroot/Test/ztst.zsh "$ZTST_mainargs[@]"
   integer result=$?
   if (( result > 128 )); then
