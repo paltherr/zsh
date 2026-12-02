@@ -616,10 +616,14 @@ ZTST_boot() {
   print "$ZTST_testname: starting."
   ZTST_getsect || return
 
+  integer mutetty=0
   if [[ $ZTST_cursect = attr ]]; then
     local attr
     for attr in $ZTST_cursect_args; do
       case $attr in
+        (mutetty)
+          mutetty=1
+          ;;
         (*)
           ZTST_testfailed "unrecognized attribute: $attr"
           return
@@ -628,8 +632,24 @@ ZTST_boot() {
     done
   fi
 
-  ZTST_booted=1 $ZTST_zsh +Z -f $ZTST_srcroot/Test/ztst.zsh "$ZTST_mainargs[@]"
-  integer result=$?
+  export ZTST_booted=1
+  local testcmd=($ZTST_zsh +Z -f $ZTST_srcroot/Test/ztst.zsh "$ZTST_mainargs[@]")
+  if ((mutetty)) && zmodload -s zsh/zpty; then
+    integer fd1 fd2 && exec {fd1}>&1 {fd2}>&2
+    zpty zsh "
+        exec 1>&$fd1 2>&$fd2
+        ${(@q)testcmd}
+        echo \$? >${(q)ZTST_rundir}/ztst-zpty-status.txt
+    "
+    zpty -r zsh >${ZTST_rundir}/ztst-zpty-tty.log
+    zpty -d zsh
+    integer result=$(<${ZTST_rundir}/ztst-zpty-status.txt)
+    exec {fd1}>&- {fd2}>&-
+  else
+    $testcmd
+    integer result=$?
+  fi
+
   if (( result > 128 )); then
     ZTST_testfailed "SIG$signals[result - 127]."
   fi
