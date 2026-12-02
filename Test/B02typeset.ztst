@@ -1034,8 +1034,8 @@ F:BUG:The inner "typeset -p VAR" should contain the value of the outer "var"
 >PATH=/bin
 >manpath=( / )
 >MANPATH=/
->zsh_eval_context=( toplevel shfunc shfunc shfunc eval )
->ZSH_EVAL_CONTEXT=toplevel:shfunc:shfunc:shfunc:eval
+>zsh_eval_context=( toplevel shfunc shfunc shfunc shfunc eval )
+>ZSH_EVAL_CONTEXT=toplevel:shfunc:shfunc:shfunc:shfunc:eval
 >array tied PATH path
 >tied path PATH
 >array tied MANPATH manpath

@@ -54,11 +54,6 @@ get-cpu-count() {
 run-test() {
   $ZTST_exe +Z -f $ZTST_srcdir/ztst.zsh $test
   local -i result=$?
-  (( result > 128 )) && {
-    [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_failcolor}"
-    print -r - "$test: test failed: SIG$signals[result - 127]."
-    [[ -n $ZTST_failcolor ]] && print -rnP %f
-  }
   print
   return result
 }

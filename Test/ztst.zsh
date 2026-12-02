@@ -78,6 +78,7 @@ zmodload zsh/parameter
 # Options set in test code (i.e. by default all standard options)
 ZTST_testopts=(${(kv)options})
 
+ZTST_mainargs=("$@")
 setopt extendedglob nonomatch
 while [[ $1 = [-+]* ]]; do
   set $1
@@ -150,7 +151,6 @@ if ! rm -rf $ZTST_rundir || ! mkdir -p $ZTST_rundir || ! chmod go-w $ZTST_rundir
   ZTST_testfailed "can't create $ZTST_rundir for exclusive use."
   exit 1
 fi
-cd $ZTST_rundir
 
 # Create all temporary files inside the test specific run directory.
 TMPPREFIX=$ZTST_rundir/zsh
@@ -565,6 +565,7 @@ $ZTST_code"
 }
 
 
+ZTST_run() {
 # Remember which sections we've done.
 typeset -A ZTST_sects
 ZTST_sects=(prep 0 test 0 clean 0)
@@ -612,6 +613,23 @@ while [[ -z "$ZTST_unimplemented" ]] && ZTST_getsect $ZTST_skipok; do
        ;;
   esac
 done
+}
+
+ZTST_boot() {
+  ZTST_booted=1 $ZTST_zsh +Z -f $ZTST_srcroot/Test/ztst.zsh "$ZTST_mainargs[@]"
+  integer result=$?
+  if (( result > 128 )); then
+    ZTST_testfailed "SIG$signals[result - 127]."
+  fi
+  exit result
+}
+
+if (( ZTST_booted )); then
+  cd $ZTST_rundir
+  ZTST_run
+else
+  ZTST_boot
+fi
 
 if [[ -n "$ZTST_unimplemented" ]]; then
   print "$ZTST_testname: skipped ($ZTST_unimplemented)"
