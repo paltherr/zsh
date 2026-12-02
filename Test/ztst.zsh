@@ -261,6 +261,14 @@ ZTST_execchunk() {
   return $ZTST_status
 }
 
+ZTST_attr() {
+  if ZTST_getchunk; then
+    ZTST_testfailed "code not allowed in \`attr' section, found:
+$ZTST_code"
+    return 1
+  fi
+}
+
 # Functions for preparation and cleaning.
 ZTST_prep ZTST_clean () {
   # Execute indented code chunks. If ZTST_unimplemented is set
@@ -549,7 +557,7 @@ $ZTST_code"
 ZTST_run() {
 # Remember which sections we've done.
 typeset -A ZTST_sects
-ZTST_sects=(prep 0 test 0 clean 0)
+ZTST_sects=(attr 0 prep 0 test 0 clean 0)
 
 print "$ZTST_testname: starting."
 
@@ -559,20 +567,27 @@ print "$ZTST_testname: starting."
 ZTST_skipok=
 ZTST_unimplemented=
 while [[ -z "$ZTST_unimplemented" ]] && ZTST_getsect $ZTST_skipok; do
+  if (( $ZTST_sects[$ZTST_cursect] )); then
+    ZTST_testfailed "duplicate \`$ZTST_cursect' section not allowed"
+    break
+  fi
   case $ZTST_cursect in
-    (prep) if (( ${ZTST_sects[prep]} + ${ZTST_sects[test]} + \
-	        ${ZTST_sects[clean]} )); then
-	    ZTST_testfailed "\`prep' section must come first"
-	    break   # skip %test and %clean sections
+    (attr)
+      if (( $ZTST_sects[prep] + $ZTST_sects[test] )); then
+        ZTST_testfailed "\`attr' section must come first"
+        break
+      fi
+      ZTST_attr || break
+      ZTST_sects[attr]=1
+      ;;
+    (prep) if (( $ZTST_sects[test] )); then
+            ZTST_testfailed "\`prep' section must come before \`test' section"
+            break
 	  fi
 	  ZTST_prep || ZTST_skipok=1
 	  ZTST_sects[prep]=1
 	  ;;
     (test)
-	  if (( ${ZTST_sects[test]} + ${ZTST_sects[clean]} )); then
-	    ZTST_testfailed "bad placement of \`test' section"
-	    break   # skip %clean section
-	  fi
           if [[ -z "$ZTST_skipok" ]]; then  # if no error in %prep
             # careful here: we can't execute ZTST_test before || or &&
             # because that affects the behaviour of traps in the tests.
@@ -582,12 +597,12 @@ while [[ -z "$ZTST_unimplemented" ]] && ZTST_getsect $ZTST_skipok; do
 	  ZTST_sects[test]=1
 	  ;;
     (clean)
-	   if (( ${ZTST_sects[test]} == 0 || ${ZTST_sects[clean]} )); then
-	     ZTST_testfailed "bad use of \`clean' section"
-	   else
+           if (( ${ZTST_sects[test]} == 0 )); then
+             ZTST_testfailed "\`clean' section must come after \`test' section"
+             break
+           fi
 	     ZTST_clean
 	     ZTST_sects[clean]=1
-	   fi
 	   ZTST_skipok=
 	   ;;
     *) ZTST_testfailed "bad section name: $ZTST_cursect"
