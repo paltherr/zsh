@@ -21,7 +21,7 @@ more information about the tests being performed with
   ZTST_verbose=1 make check
 (`test' is equivalent to `check') or change 1 to 2 for even more detail.
 
-A test scripts is usually aborted on the first error.  To continue to the
+A test script is usually aborted on the first error.  To continue to the
 end, run with
   ZTST_continue=1 make check
 This can usefully be combined with ZTST_verbose.  The script is always
@@ -37,13 +37,14 @@ respectively. Multiple sets of scripts can be run with
   make TESTNUM="{A,C02,E}" check
 to run all scripts beginning with A, C02, and E.
 
-If ZTST_jobs is non-zero, scripts are run in parallel with up to the
-specified number of parallel jobs. Otherwise, scripts are run sequentially
-in the order specified by TESTNUM. When run in parallel, the slowest
-scripts, based on run time from previous runs, are scheduled first. Run
-times are saved in Test/rundata.tmp/runtimes.zsh. If ZTST_log is non-zero,
-additional run time data is saved in the same directory in runtimes.txt and
-runtests.log.
+If ZTST_jobs is positive, scripts are run in parallel with up to the
+specified number of parallel jobs.  If it is negative, the maximum number
+of parallel job is inferred based on the host machine's characteristics.
+Otherwise, if it's zero or unset, scripts are run sequentially in the order
+specified by TESTNUM. When run in parallel, the slowest scripts, based on
+run time from previous runs, are scheduled first. Run times are saved in
+Test/rundata.tmp/runtimes.zsh. If ZTST_log is non-zero, additional run time
+data is saved in the same directory in runtimes.txt and runtests.log.
 
 Unless NO_COLOR is non-empty and `make check' runs in a terminal supporting
 colors, the output is colorized. The use of colors can be forced by setting
