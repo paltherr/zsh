@@ -28,6 +28,27 @@ if [[ $ZSH_EXEPATH -ef $ZTST_exe ]]; then
   module_path=( $ZTST_exe:a:h:h/Test/Modules )
 fi
 
+get-cpu-count() {
+  local -i cpu=$(
+    if command -v nproc >/dev/null; then
+      nproc
+    elif command -v getconf >/dev/null; then
+      getconf NPROCESSORS_ONLN 2>/dev/null || getconf _NPROCESSORS_ONLN
+    elif command -v >/sysctl dev/null && $(uname) = Darwin; then
+      sysctl -n hw.activecpu
+    elif command -v python3 >/dev/null; then
+      python3 -c 'import os; print(getattr(os, "process_cpu_count", os.cpu_count)() or 0)'
+    elif [[ -r /proc/cpuinfo ]]; then
+      print ${#${(M)${(f)"$(</proc/cpuinfo)"}:#processor*}}
+    fi)
+  if (( cpu <= 0 )); then
+    [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_warncolor}"
+    print "Failed to determine CPU count; defaulting to $(( cpu=2 ))"
+    [[ -n $ZTST_failcolor ]] && print -rnP %f
+  fi 1>&2
+  print $cpu
+}
+
 run-test() {
   $ZTST_exe +Z -f $ZTST_srcdir/ztst.zsh $test
   local -i result=$?
@@ -59,6 +80,9 @@ run-tests-sequentially() {
 }
 
 run-tests-in-parallel() {
+  # Default to #CPU+1 jobs if no max job count is set.
+  (( ZTST_jobs > 0 )) || ZTST_jobs=$(( ${ get-cpu-count } + 1 ))
+
   # Setup data directory.
   local datadir=$0:h/rundata.tmp
   [[ -d $datadir ]] || mkdir $datadir
