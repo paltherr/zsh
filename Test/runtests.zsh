@@ -1,6 +1,7 @@
 #!/bin/zsh -f
 
 emulate zsh
+setopt extendedglob
 
 # Run all specified tests, keeping count of which succeeded.
 # The reason for this extra layer above the test script is to
@@ -71,6 +72,10 @@ run-tests-in-parallel() {
   fi
   ((log_fd)) && $log "--- <<<"
 
+  # Setup timing output format and parsing pattern
+  local TIMEFMT="%J %mU %mS %mE"
+  local TIMEPAT="(#b)children (*)ms (*)ms (*)ms"
+
   # Read run times from previous runs, if any.
   local -A test2real=() test2cpu=()
   [[ -r $datadir/runtimes.zsh ]] && . $datadir/runtimes.zsh
@@ -95,12 +100,12 @@ run-tests-in-parallel() {
   # FIFO, print the output and record the result, and restart new jobs
   # until there are no more tests left to run.
   local job test match mbegin mend
-  local -i jobs=0 next=$#tests result real
+  local -i jobs=0 next=$#tests result real cpu
   local -a output
   while (( jobs || next )); do
     if (( jobs < ZTST_jobs && next )); then
       # Start a new job
-      printf -v job "%03d" $(( ++jobs ))
+      printf -v job "%03d" ++jobs
     else
       # Read one test result
       read -u$fifo_fd job test result
@@ -108,12 +113,12 @@ run-tests-in-parallel() {
       output=( "${(@f)$(<$datadir/output-$job.log)}" )
       print -rl "${(@)output[1,-3]}"
       add-test-result $result
-      if [[ $output[-1] =~ "children  ([0-9.]+)s user ([0-9.]+)s sys.* ([0-9.]+) tot" ]]; then
-        real=$(( 1000 * match[3] ))
+      if [[ $output[-1] = $~TIMEPAT ]]; then
+        (( cpu = match[1] + match[2], real = match[3] ))
         # Save run times only if the test was successful or slower than previously
         if (( !result || real > test2real[$test] )); then
           test2real[$test]=$real
-          test2cpu[$test]=$(( 1000 * (match[1] + match[2]) ))
+          test2cpu[$test]=$cpu
         fi
       fi
       # End job and revive it if a next test is still there
