@@ -151,7 +151,11 @@ run-tests-in-parallel() {
     # Start next test
     test=$tests[next--]
     ((log_fd)) && $log "$job <<< $test"
-    { &>$datadir/output-$job.log time run-test; print -u$fifo_fd $job $test $? } &
+    {
+      trap - INT   # Re-enable INT trap such that Ctrl-C also ends this process.
+      &>$datadir/output-$job.log time run-test
+      print -u$fifo_fd $job $test $?
+    } &
   done
 
   # Wait for all jobs to finish and close the run result FIFO.
