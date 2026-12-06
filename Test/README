@@ -38,7 +38,7 @@ respectively. Multiple sets of scripts can be run with
 to run all scripts beginning with A, C02, and E.
 
 If ZTST_jobs is positive, scripts are run in parallel with up to the
-specified number of parallel jobs.  If it is negative, the maximum number
+specified number of parallel jobs.  If it is -1, the maximum number
 of parallel job is inferred based on the host machine's characteristics.
 Otherwise, if it's zero or unset, scripts are run sequentially in the order
 specified by TESTNUM. When run in parallel, the slowest scripts, based on
