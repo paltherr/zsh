@@ -35,14 +35,14 @@ get-cpu-count() {
       nproc
     elif command -v getconf >/dev/null; then
       getconf NPROCESSORS_ONLN 2>/dev/null || getconf _NPROCESSORS_ONLN
-    elif command -v sysctl >/dev/null && [[ $OSTYPE = darwin* ]]; then
+    elif command -v sysctl >/dev/null && [[ $(uname) = Darwin ]]; then
       sysctl -n hw.activecpu
     elif command -v python3 >/dev/null; then
       python3 -c 'import os; print(getattr(os, "process_cpu_count", os.cpu_count)() or 0)'
     elif [[ -r /proc/cpuinfo ]]; then
       print ${#${(M)${(f)"$(</proc/cpuinfo)"}:#processor*}}
     fi)
-  if (( REPLY <= 0 )); then
+  if [[ $REPLY != <1-> ]]; then
     [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_warncolor}"
     print "Failed to determine CPU count; defaulting to $(( REPLY=2 ))"
     [[ -n $ZTST_failcolor ]] && print -rnP %f
