@@ -180,8 +180,8 @@
   '
 1q:interrupted test
 >interrupted.ztst: starting.
->interrupted.ztst: Test failed: caught signal SIGSEGV.
->${FAIL}interrupted.ztst: test failed.${f}
+>interrupted.ztst:2: Test failed: caught signal SIGSEGV.
+>${FAIL}interrupted.ztst:2: test failed.${f}
 >
 >${FAIL}***********************************************
 >0 successful test scripts, 1 failure, 0 skipped

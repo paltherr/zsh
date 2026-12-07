@@ -194,6 +194,12 @@ ZTST_curline=''
 # The line number of the current line
 integer ZTST_curline_ln=0
 
+
+# File for logging the line number of the code chunk currently being evaluated
+ZTST_ln_file=${ZTST_rundir}/ztst.ln
+# File descriptor for appending to ZTST_ln_file
+(( ZTST_booted )) && exec {ZTST_ln_fd}>$ZTST_ln_file
+
 # Get a new input line.  Don't mangle spaces; set IFS locally to empty.
 # We shall skip comments at this level.
 ZTST_getline() {
@@ -292,6 +298,7 @@ $ZTST_redir"
 # been set up, but we need to handle the options.
 ZTST_execchunk() {
   () { # Don't let return, break, and continue propagate out of ZTST_execchunk.
+    (( ZTST_ln_fd )) && print -u$ZTST_ln_fd - $ZTST_code_ln
     {
       options=($ZTST_testopts)
       eval "$ZTST_code"
@@ -653,7 +660,7 @@ ZTST_boot_and_run() {
 
   # Handle exits caused by OS signals.
   if (( result > 128 )); then
-    ZTST_testfailed 0 \
+    ZTST_testfailed "${$(<$ZTST_ln_file)/*$'\n'}" \
         "caught signal SIG$signals[result - 127]."
     return 1
   fi

@@ -487,6 +487,24 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 # Signal interruptions
 
   ztst-text FN '
+    %prep
+      echo prep1 >&$ZTST_fd
+      kill -SEGV $$
+    \
+      echo prep2 >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+1q:interrupted prep
+>FN: starting.
+>prep1
+>FN:2: Test failed: caught signal SIGSEGV.
+>${FAIL}FN:2: test failed.${f}
+
+  ztst-text FN '
     %test
       echo test1 >&$ZTST_fd
       kill -SEGV $$
@@ -501,8 +519,22 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 1q:interrupted test
 >FN: starting.
 >test1
->FN: Test failed: caught signal SIGSEGV.
->${FAIL}FN: test failed.${f}
+>FN:2: Test failed: caught signal SIGSEGV.
+>${FAIL}FN:2: test failed.${f}
+
+  ztst-text FN '
+    %test
+    %clean
+      echo clean1 >&$ZTST_fd
+      kill -SEGV $$
+    \
+      echo clean2 >&$ZTST_fd
+  '
+1q:interrupted clean
+>FN: starting.
+>clean1
+>FN:3: Test failed: caught signal SIGSEGV.
+>${FAIL}FN:3: test failed.${f}
 
 # F: messages
 
