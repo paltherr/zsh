@@ -30,23 +30,25 @@ fi
 
 # Get the number of processors available to this process, or the best estimate.
 get-cpu-count() {
-  REPLY=$(
-    if command -v nproc >/dev/null; then
-      nproc
-    elif command -v getconf >/dev/null; then
-      getconf NPROCESSORS_ONLN 2>/dev/null || getconf _NPROCESSORS_ONLN
-    elif command -v sysctl >/dev/null && [[ $(uname) = Darwin ]]; then
-      sysctl -n hw.activecpu
-    elif command -v python3 >/dev/null; then
-      python3 -c 'import os; print(getattr(os, "process_cpu_count", os.cpu_count)() or 0)'
-    elif [[ -r /proc/cpuinfo ]]; then
-      print ${#${(M)${(f)"$(</proc/cpuinfo)"}:#processor*}}
-    fi)
-  if [[ $REPLY != <1-> ]]; then
+  local i;
+  local pycode='import os; print(getattr(os, "process_cpu_count", os.cpu_count)() or 0)'
+  local cpuinfo=/proc/cpuinfo
+  for i in {1..6}; do
+    case $i in
+      1) command -v nproc   && REPLY=$(nproc);;
+      3) command -v getconf && REPLY=$(getconf _NPROCESSORS_ONLN);;
+      2) command -v getconf && REPLY=$(getconf  NPROCESSORS_ONLN);;
+      4) command -v sysctl  && REPLY=$(sysctl -n hw.activecpu);;
+      5) command -v python3 && REPLY=$(python3 -c $pycode);;
+      6) [[ -r $cpuinfo ]]  && REPLY=${#${(M)${(f)"$(<$cpuinfo)"}:#processor*}};;
+    esac &>/dev/null &&
+      [[ $REPLY = <1-> ]] && return
+  done
+  1>&2 {
     [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_warncolor}"
     print "Failed to determine CPU count; defaulting to $(( REPLY=2 ))"
     [[ -n $ZTST_failcolor ]] && print -rnP %f
-  fi 1>&2
+  }
 }
 
 run-test() {
@@ -134,10 +136,9 @@ run-tests-in-parallel() {
       # Read one test result
       read -u$fifo_fd job test result
       ((log_fd)) && $log "$job >>> $test"
-      output=( "${(@f)$(<$datadir/output-$job.log)}" )
-      print -rl "${(@)output[1,-3]}"
       add-test-result $result
-      if [[ $output[-1] = $~TIMEPAT ]]; then
+      while read -e -r -u 0 -k 4096; do done <$datadir/output-$job.log
+      if [[ ${${(f)"$(<$datadir/timing-$job.log)"}[2]} = $~TIMEPAT ]]; then
         (( cpu = match[1] + match[2], real = match[3] ))
         # Save run times only if the test was successful or slower than previously
         if (( !result || real > test2real[$test] )); then
@@ -145,15 +146,15 @@ run-tests-in-parallel() {
           test2cpu[$test]=$cpu
         fi
       fi
-      # End job and revive it if a next test is still there
-      (( jobs-- && next && ++jobs )) || continue
+      # If there are no more tests, retire the job
+      (( !next )) && { (( --jobs )); continue }
     fi
     # Start next test
     test=$tests[next--]
     ((log_fd)) && $log "$job <<< $test"
     {
       trap - INT   # Re-enable INT trap such that Ctrl-C also ends this process.
-      &>$datadir/output-$job.log time run-test
+      2>$datadir/timing-$job.log time &>$datadir/output-$job.log run-test
       print -u$fifo_fd $job $test $?
     } &
   done
@@ -179,17 +180,23 @@ run-tests-in-parallel() {
   if (( ZTST_log )); then
     local -i ntests=$#tests i
     for ((i=ntests; i; i--)); do
-      tests[i]=$(( 1000 * 1000 * test2real[$tests[i]] + test2cpu[$tests[i]] ))-$tests[i]
+      tests[i]=$(( 1_000_000 * test2real[$tests[i]] + test2cpu[$tests[i]] ))-$tests[i]
     done
-    tests=(${${(on)tests}#*-})
-    printf "%9s %9s %9s   %s\n" \
-        "Real time" "CPU time" "Idle part" "Test script" >$datadir/runtimes.txt
-    for ((i=ntests; i; i--)); do
-      local test=$tests[i]
-      local -F real=$test2real[$test] cpu=$test2cpu[$test]
-      printf "%9.3f %9.3f %8.2f%%   %s\n" \
-          "real/1000" "cpu/1000" "100*(1-cpu/real)" "$test"
-    done >>$datadir/runtimes.txt
+    tests=(${${(On)tests}#*-})
+    >$datadir/runtimes.txt {
+      printf "%9s %9s %9s   %s\n" "Real [s]" "CPU [s]" "Idle [%]" "Test script"
+      for test in $tests; do
+        local -F real=$test2real[$test] cpu=$test2cpu[$test]
+        printf "%9.3f %9.3f %8.2f%%   %s\n" \
+            "real/1000" "cpu/1000" "100*(1-cpu/real)" "$test"
+      done
+    }
+    >$datadir/runtimes.tsv {
+      printf "%s\t%s\t%s\n" "Real [ms]" "CPU [ms]" "Test script"
+      for test in $tests; do
+        printf "%s\t%s\t%s\n" "$test2real[$test]" "$test2cpu[$test]" "$test"
+      done
+    }
   fi
 }
 
