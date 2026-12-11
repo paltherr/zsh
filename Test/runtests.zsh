@@ -59,7 +59,6 @@ run-test() {
     print -r - "$test: test failed: SIG$signals[result - 127]."
     [[ -n $ZTST_failcolor ]] && print -rnP %f
   }
-  print
   return result
 }
 
@@ -78,6 +77,7 @@ run-tests-sequentially() {
   for test in $tests; do
     run-test
     add-test-result $?
+    print
   done
 }
 
@@ -137,7 +137,12 @@ run-tests-in-parallel() {
       read -u$fifo_fd job test result
       ((log_fd)) && $log "$job >>> $test"
       add-test-result $result
-      while read -e -r -u 0 -k 4096; do done <$datadir/output-$job.log
+      # Print the test output, if the test failed or was skipped
+      if (( result )); then
+        print -r - "$(<$datadir/output-$job.log)"
+        print
+      fi
+      # Process test timings
       if [[ ${${(f)"$(<$datadir/timing-$job.log)"}[2]} = $~TIMEPAT ]]; then
         (( cpu = match[1] + match[2], real = match[3] ))
         # Save run times only if the test was successful or slower than previously
