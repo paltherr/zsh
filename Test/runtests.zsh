@@ -30,19 +30,31 @@ fi
 
 # Get the number of processors available to this process, or the best estimate.
 get-cpu-count() {
-  local i;
-  local pycode='import os; print(getattr(os, "process_cpu_count", os.cpu_count)() or 0)'
-  local cpuinfo=/proc/cpuinfo
-  for i in {1..6}; do
-    case $i in
-      1) command -v nproc   && REPLY=$(nproc);;
-      3) command -v getconf && REPLY=$(getconf _NPROCESSORS_ONLN);;
-      2) command -v getconf && REPLY=$(getconf  NPROCESSORS_ONLN);;
-      4) command -v sysctl  && REPLY=$(sysctl -n hw.activecpu);;
-      5) command -v python3 && REPLY=$(python3 -c $pycode);;
-      6) [[ -r $cpuinfo ]]  && REPLY=${#${(M)${(f)"$(<$cpuinfo)"}:#processor*}};;
-    esac &>/dev/null &&
-      [[ $REPLY = <1-> ]] && return
+  gcc-nproc() {
+    command -v nproc &&
+      REPLY=$(nproc)
+  }
+  gcc-getconf() {
+    command -v getconf &&
+      REPLY=$(getconf _NPROCESSORS_ONLN || getconf  NPROCESSORS_ONLN)
+  }
+  gcc-sysctl() {
+    command -v sysctl && [[ $OSTYPE = darwin* ]] &&
+      REPLY=$(sysctl -n hw.activecpu)
+  }
+  gcc-python() {
+    command -v python3 &&
+      REPLY=$(python3 -c \
+          'import os; print(getattr(os, "process_cpu_count", os.cpu_count)() or 0)')
+  }
+  gcc-cpuinfo() {
+    [[ -r /proc/cpuinfo ]] &&
+      REPLY=${#${(M)${(f)"$(</proc/cpuinfo)"}:#processor*}}
+  }
+  # Try the "gcc" functions until one succeeds
+  local  gcc
+  for gcc in gcc-{nproc,getconf,sysctl,python,cpuinfo}; do
+    $gcc &>/dev/null && [[ $REPLY = <1-> ]] && return
   done
   1>&2 {
     [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_warncolor}"
