@@ -45,14 +45,14 @@ ZTST_find_UTF8 () {
 # Don't propagate variables that are set by default in the shell.
 typeset +x WORDCHARS
 
-# Unset relative paths inherited from the Makefile.
-unset ZTST_srcdir ZTST_exe
-
 # Root directory of the source tree (where file "configure" is located)
-ZTST_srcroot=$0:a:h:h
+ZTST_srcroot=$ZTST_srcdir:a:h
 
 # Root directory of the object tree (where file "config.h" is located)
-ZTST_objroot=$ZSH_EXEPATH:a:h:h
+ZTST_objroot=$ZTST_exe:a:h:h
+
+# Unset relative paths inherited from the Makefile.
+unset ZTST_srcdir ZTST_exe
 
 # Path to the "zsh" binary
 ZTST_zsh=$ZTST_objroot/Src/zsh
@@ -143,6 +143,15 @@ ZTST_hashmark() {
   fi
   (( SECONDS > COLUMNS+1 && (SECONDS -= COLUMNS) ))
 }
+
+# If the currently running zsh and ztst.zsh aren't the ones found
+# under ZTST_objroot and ZTST_srcroot, something is deeply wrong.
+if [[ ! $ZTST_zsh -ef $ZSH_EXEPATH ]]; then
+  ZTST_testfailed "inconsistent object root: $ZTST_zsh != $ZSH_EXEPATH"
+fi
+if [[ ! $ZTST_srcroot/Test/ztst.zsh -ef $0 ]]; then
+  ZTST_testfailed "inconsistent source root: $ZTST_srcroot/Test/ztst.zsh != $0"
+fi
 
 # Setup test specific run directory and cd into it.
 ZTST_rundir=$ZTST_objroot/Test/rundirs.tmp/${${ZTST_testfile#$ZTST_srcroot/Test/}%.ztst}
