@@ -7,6 +7,26 @@ emulate zsh
 # protect from catastrophic failure of an individual test.
 # We could probably do that with subshells instead.
 
+# Root directory of the source tree (where file "configure" is located)
+# If ZTST_srcroot is not set, use the legacy setting.
+export ZTST_srcroot=${${ZTST_srcroot:-$ZTST_srcdir/..}:P}
+if [[ ! -f $ZTST_srcroot/configure ]]; then
+  print -u2 "$0: Invalid source tree: $ZTST_srcroot"
+  exit 1
+fi
+
+# Root directory of the object tree (where file "config.h" is located)
+# If ZTST_objroot is not set, use the legacy setting.
+export ZTST_objroot=${${ZTST_objroot:-$PWD/..}:P}
+if [[ ! -f $ZTST_objroot/config.h ]]; then
+  print -u2 "$0: Invalid object tree: $ZTST_objroot"
+  exit 1
+fi
+
+# Path to the "zsh" executable
+# If ZTST_zsh is not set, use the legacy setting or rely on ZTST_objroot.
+export ZTST_zsh=${${${ZTST_zsh:-$ZTST_exe}:P}:-$ZTST_objroot/Src/zsh}
+
 integer success=0 failure=0 skipped=0 retval
 typeset resln rule col
 typeset -a ffiles res
@@ -21,7 +41,7 @@ typeset -x ZTST_failcolour=red
 
 for file in "${(f)ZTST_testlist}"; do
   file=${file#./}
-  $ZTST_exe +Z -f $ZTST_srcdir/ztst.zsh $file
+  $ZTST_zsh +Z -f $ZTST_srcroot/Test/ztst.zsh $file
   retval=$?
   if (( $retval == 2 )); then
     (( skipped++ ))

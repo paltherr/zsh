@@ -45,17 +45,34 @@ ZTST_find_UTF8 () {
 # Don't propagate variables that are set by default in the shell.
 typeset +x WORDCHARS
 
-# Unset relative paths inherited from the Makefile.
-unset ZTST_srcdir ZTST_exe
-
 # Root directory of the source tree (where file "configure" is located)
-ZTST_srcroot=$0:a:h:h
+# If ZTST_srcroot is not set, use the legacy setting.
+export ZTST_srcroot=${${ZTST_srcroot:-$ZTST_srcdir/..}:P}
+if [[ ! -f $ZTST_srcroot/configure ]]; then
+  print -u2 "$0: Invalid source tree: $ZTST_srcroot"
+  exit 1
+fi
 
 # Root directory of the object tree (where file "config.h" is located)
-ZTST_objroot=$ZSH_EXEPATH:a:h:h
+# If ZTST_objroot is not set, use the legacy setting.
+export ZTST_objroot=${${ZTST_objroot:-$PWD/..}:P}
+if [[ ! -f $ZTST_objroot/config.h ]]; then
+  print -u2 "$0: Invalid object tree: $ZTST_objroot"
+  exit 1
+fi
 
-# Path to the "zsh" binary
-ZTST_zsh=$ZTST_objroot/Src/zsh
+# Path to the "zsh" executable
+# If ZTST_zsh is not set, use the legacy setting or rely on ZTST_objroot.
+export ZTST_zsh=${${${ZTST_zsh:-$ZTST_exe}:P}:-$ZTST_objroot/Src/zsh}
+if [[ ! $ZSH_EXEPATH -ef $ZTST_zsh ]]; then
+  print -u2 -l "$0: Inconsistent Zsh executables:" \
+      "- Zsh currently running: $ZSH_EXEPATH" \
+      "- Zsh targeted by tests: $ZTST_zsh"
+  exit 1
+fi
+
+# Unset legacy parameters not meant to be used in tests.
+unset ZTST_srcdir ZTST_exe
 
 # Path to the "comptest" script
 ZTST_comptest=$ZTST_srcroot/Test/comptest

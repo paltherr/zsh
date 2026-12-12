@@ -61,18 +61,19 @@ check test: V10private-B02typeset.ztst
 	  cd $(dir_top) && DESTDIR= \
 	  $(MAKE) MODDIR=`pwd`/$(subdir)/Modules install.modules > /dev/null; \
 	fi
+	export ZTST_srcroot="$(sdir_top)"; \
+	export ZTST_objroot="$(dir_top)"; \
+	export ZTST_zsh="$(dir_top)/Src/zsh@EXEEXT@"; \
 	if test -z "$$ZTST_handler"; then \
 	  ZTST_handler=runtests.zsh; \
-	fi; \
-	if ZTST_testlist="`for f in $(sdir)/$(TESTNUM)*.ztst; \
-           do echo $$f; done`" \
-	 ZTST_srcdir="$(sdir)" \
-	 ZTST_exe=$(dir_top)/Src/zsh@EXEEXT@ \
-	 $(dir_top)/Src/zsh@EXEEXT@ +Z -f $(sdir)/$$ZTST_handler; then \
-	 stat=0; \
 	else \
-	 stat=1; \
+	  : "Export legacy parameters for legacy scripts."; \
+	  export ZTST_srcdir="$(sdir)"; \
+	  export ZTST_exe="$$ZTST_zsh"; \
 	fi; \
+	export ZTST_testlist="`printf "%s\n" $(sdir)/$(TESTNUM)*.ztst`"; \
+	$$ZTST_zsh +Z -f $(sdir)/$$ZTST_handler; \
+	stat=$$?; \
 	sleep 1; \
 	rm -rf Modules .zcompdump; \
 	exit $$stat
