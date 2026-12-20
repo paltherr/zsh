@@ -29,38 +29,31 @@ if [[ $ZSH_EXEPATH -ef $ZTST_exe ]]; then
 fi
 
 # Get the number of processors available to this process, or the best estimate.
-get-cpu-count() {
-  gcc-nproc() {
+get-cpu-count() 3>&2 &>/dev/null {
+  # Try different sources of CPU count until one succeeds.
+  {
     command -v nproc &&
       REPLY=$(nproc)
-  }
-  gcc-getconf() {
+  } || {
     command -v getconf &&
-      REPLY=$(getconf _NPROCESSORS_ONLN || getconf  NPROCESSORS_ONLN)
-  }
-  gcc-sysctl() {
+      REPLY=$(getconf _NPROCESSORS_ONLN || getconf NPROCESSORS_ONLN)
+  } || {
     command -v sysctl && [[ $OSTYPE = darwin* ]] &&
       REPLY=$(sysctl -n hw.activecpu)
-  }
-  gcc-python() {
+  } || {
     command -v python3 &&
-      REPLY=$(python3 -c \
-          'import os; print(getattr(os, "process_cpu_count", os.cpu_count)() or 0)')
-  }
-  gcc-cpuinfo() {
+      REPLY=$(python3 -c '
+        import os
+        print(getattr(os, "process_cpu_count", os.cpu_count)() or 0)')
+  } || {
     [[ -r /proc/cpuinfo ]] &&
       REPLY=${#${(M)${(f)"$(</proc/cpuinfo)"}:#processor*}}
   }
-  # Try the "gcc" functions until one succeeds
-  local  gcc
-  for gcc in gcc-{nproc,getconf,sysctl,python,cpuinfo}; do
-    $gcc &>/dev/null && [[ $REPLY = <1-> ]] && return
-  done
-  1>&2 {
+  if [[ $REPLY != <1-> ]]; then
     [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_warncolor}"
     print "Failed to determine CPU count; defaulting to $(( REPLY=2 ))"
     [[ -n $ZTST_failcolor ]] && print -rnP %f
-  }
+  fi 1>&3
 }
 
 run-test() {
