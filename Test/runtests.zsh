@@ -149,11 +149,9 @@ run-tests-in-parallel() {
       read -u$fifo_fd job test result
       ((log_fd)) && $log "$job >>> $test"
       add-test-result $result
-      # Print the test output, if the test failed or was skipped
-      if (( result )); then
-        print -r - "$(<$datadir/output-$job.log)"
-        print
-      fi
+      # Print the test output
+      print -r - "$(<$datadir/output-$job.log)"
+      print
       # Process test timings
       if [[ ${${(f)"$(<$datadir/timing-$job.log)"}[2]} = $~TIMEPAT ]]; then
         (( cpu = match[1] + match[2], real = match[3] ))
