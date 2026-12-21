@@ -824,7 +824,7 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 1q:misplaced "prep" section
 >FN: starting.
 >test
->Test FN failed: \`prep' section must come first
+>Test FN failed: \`prep' section must come before \`test' section
 >${FAIL}FN: test failed.${f}
 
   ztst-text FN '
@@ -838,7 +838,7 @@ F:a subshell, which is not always exactly the same as running at the top-level.
   '
 1q:misplaced "clean" section
 >FN: starting.
->Test FN failed: bad use of \`clean' section
+>Test FN failed: \`clean' section must come after \`test' section
 >${FAIL}FN: test failed.${f}
 >Test FN failed: found bad line:
 >  echo clean >&\$ZTST_fd
@@ -860,7 +860,7 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 1q:duplicate "prep" section
 >FN: starting.
 >prep1
->Test FN failed: \`prep' section must come first
+>Test FN failed: duplicate \`prep' section not allowed
 >${FAIL}FN: test failed.${f}
 
   ztst-text FN '
@@ -879,7 +879,7 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >FN: starting.
 >prep
 >test1
->Test FN failed: bad placement of \`test' section
+>Test FN failed: duplicate \`test' section not allowed
 >${FAIL}FN: test failed.${f}
 
   ztst-text FN '
@@ -898,10 +898,7 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >prep
 >test
 >clean1
->Test FN failed: bad use of \`clean' section
->${FAIL}FN: test failed.${f}
->Test FN failed: found bad line:
->  echo clean2 >&\$ZTST_fd
+>Test FN failed: duplicate \`clean' section not allowed
 >${FAIL}FN: test failed.${f}
 
 # Bad lines

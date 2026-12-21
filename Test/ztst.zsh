@@ -598,35 +598,32 @@ print -r - "$ZTST_testname: starting."
 ZTST_skipok=
 ZTST_unimplemented=
 while ZTST_getsect $ZTST_skipok; do
+  if (( $ZTST_sects[$ZTST_cursect] )); then
+    ZTST_testfailed "duplicate \`$ZTST_cursect' section not allowed"
+    break
+  fi
+  ZTST_sects[$ZTST_cursect]=1
   case $ZTST_cursect in
-    (prep) if (( ${ZTST_sects[prep]} + ${ZTST_sects[test]} + \
-	        ${ZTST_sects[clean]} )); then
-	    ZTST_testfailed "\`prep' section must come first"
+    (prep) if (( $ZTST_sects[test] )); then
+            ZTST_testfailed "\`prep' section must come before \`test' section"
 	    break   # skip %test and %clean sections
 	  fi
 	  ZTST_prep || ZTST_skipok=1
           [[ -z $ZTST_unimplemented ]] || break
-	  ZTST_sects[prep]=1
 	  ;;
     (test)
-	  if (( ${ZTST_sects[test]} + ${ZTST_sects[clean]} )); then
-	    ZTST_testfailed "bad placement of \`test' section"
-	    break   # skip %clean section
-	  fi
           if [[ -z "$ZTST_skipok" ]]; then  # if no error in %prep
             # careful here: we can't execute ZTST_test before || or &&
             # because that affects the behaviour of traps in the tests.
             ZTST_test
             (( $? )) && ZTST_skipok=1
           fi
-	  ZTST_sects[test]=1
 	  ;;
     (clean)
-	   if (( ${ZTST_sects[test]} == 0 || ${ZTST_sects[clean]} )); then
-	     ZTST_testfailed "bad use of \`clean' section"
+           if (( ! $ZTST_sects[test] )); then
+             ZTST_testfailed "\`clean' section must come after \`test' section"
 	   else
 	     ZTST_clean
-	     ZTST_sects[clean]=1
 	   fi
 	   ZTST_skipok=
 	   ;;
