@@ -99,7 +99,7 @@ ZTST_testfailed() {
     print -r "Was testing: $ZTST_message"
   fi
   [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_failcolor}"
-  print -rn "$ZTST_testname: test failed."
+  print -rn - "$ZTST_testname: test failed."
   [[ -n $ZTST_failcolor ]] && print -rnP %f
   print
   if [[ -n $ZTST_failmsg ]]; then
@@ -119,7 +119,7 @@ ZTST_testxpassed() {
     print -r "Was testing: $ZTST_message"
   fi
   [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_failcolor}"
-  print -rn "$ZTST_testname: test XPassed."
+  print -rn - "$ZTST_testname: test XPassed."
   [[ -n $ZTST_failcolor ]] && print -rnP %f
   print
   if [[ -n $ZTST_failmsg ]]; then
@@ -579,7 +579,7 @@ $ZTST_code"
 typeset -A ZTST_sects
 ZTST_sects=(prep 0 test 0 clean 0)
 
-print "$ZTST_testname: starting."
+print -r - "$ZTST_testname: starting."
 
 # Now go through all the different sections until the end.
 # prep section may set ZTST_unimplemented, in this case the actual
@@ -624,9 +624,9 @@ while [[ -z "$ZTST_unimplemented" ]] && ZTST_getsect $ZTST_skipok; do
 done
 
 if [[ -n "$ZTST_unimplemented" ]]; then
-  print "$ZTST_testname: skipped ($ZTST_unimplemented)"
+  print -r - "$ZTST_testname: skipped ($ZTST_unimplemented)"
   ZTST_testfailed=2
 elif (( ! $ZTST_testfailed )); then
-  print "$ZTST_testname: all tests successful."
+  print -r - "$ZTST_testname: all tests successful."
 fi
 exit $(( ZTST_testfailed ))
