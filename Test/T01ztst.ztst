@@ -651,14 +651,12 @@ F:a subshell, which is not always exactly the same as running at the top-level.
     %clean
       echo clean >&$ZTST_fd
   '
-2q:setting ZTST_unimplemented in section "prep" skips everything else (non-zero status)
-F:BUG:This should either ignore the non-zero status or consider the test file as failed.
+1q:setting ZTST_unimplemented in section "prep" skips everything else (non-zero status)
 >FN: starting.
 >Test FN failed: non-zero status from preparation code:
 >  ZTST_unimplemented="feature not available"
 >  false
 >${FAIL}FN: test failed.${f}
->FN: skipped (feature not available)
 
   ZTST_continue=1 \
   ztst-text FN '
@@ -673,18 +671,17 @@ F:BUG:This should either ignore the non-zero status or consider the test file as
     %clean
       echo clean >&$ZTST_fd
   '
-2q:setting ZTST_unimplemented in a test is an error and doesn't skip anything
-F:BUG:setting ZTST_unimplemented in a test should be an error and should not skip anything.
+1q:setting ZTST_unimplemented in a test is an error and doesn't skip anything
 >FN: starting.
 >test1
->Test FN failed: bad status 1, expected 0 from:
+>Test FN failed: ZTST_unimplemented set outside of \`prep' section:
 >  ZTST_unimplemented="feature not available"
 >  echo test1 >&\$ZTST_fd
 >  false
 >Was testing: test1
 >${FAIL}FN: test failed.${f}
 >test2
->FN: skipped (feature not available)
+>clean
 
   ztst-text FN '
     %test
@@ -698,10 +695,11 @@ F:BUG:setting ZTST_unimplemented in a test should be an error and should not ski
       \
       echo clean2 >&$ZTST_fd
   '
-2q:setting ZTST_unimplemented in section "clean" has no effect
-F:BUG:setting ZTST_unimplemented in section "clean" should not skip anything.
+0q:setting ZTST_unimplemented in section "clean" has no effect
 >FN: starting.
->FN: skipped (feature not available)
+>clean1
+>clean2
+>FN: all tests successful.
 
 # ZTST_skip
 

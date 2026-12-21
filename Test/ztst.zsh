@@ -288,22 +288,25 @@ ZTST_execchunk() {
   ZTST_testopts=(${(kv)options[*]})
   options=(${ZTST_mainopts[*]})
   ZTST_verbose 2 "ZTST_execchunk: status $ZTST_status"
-  return $ZTST_status
 }
 
-# Functions for preparation and cleaning.
-ZTST_prep ZTST_clean () {
-  # Execute indented code chunks. If ZTST_unimplemented is set
-  # in any chunk then we will skip the remaining chunks.
-  # We ignore return status of chunks when cleaning up.
-  while [[ -z "$ZTST_unimplemented" ]] && ZTST_getchunk; do
-    ZTST_execchunk >/dev/null || [[ $0 = ZTST_clean ]] || {
+ZTST_prep() {
+  while [[ -z $ZTST_unimplemented ]] && ZTST_getchunk; do
+    ZTST_execchunk >/dev/null
+    if (( ZTST_status )); then
       ZTST_testfailed "non-zero status from preparation code:
 $ZTST_code"
       return 1
-    }
+    fi
   done
   return 0
+}
+
+ZTST_clean() {
+  while ZTST_getchunk; do
+    ZTST_execchunk >/dev/null
+    [[ -n $ZTST_unimplemented ]] && ZTST_unimplemented=
+  done
 }
 
 # diff wrapper
@@ -486,6 +489,13 @@ $ZTST_curline"
 
       ZTST_execchunk <$ZTST_in >$ZTST_tout 2>$ZTST_terr
 
+      if [[ -n $ZTST_unimplemented ]]; then
+        ZTST_testfailed "ZTST_unimplemented set outside of \`prep' section:
+$ZTST_code"
+        ZTST_unimplemented=
+        if (( ZTST_continue ));then continue; else return 1; fi
+      fi
+
       if [[ -n $ZTST_skip ]]; then
 	ZTST_verbose 0 "Test case skipped: $ZTST_skip"
 	ZTST_skip=
@@ -587,7 +597,7 @@ print -r - "$ZTST_testname: starting."
 # tests will be skipped
 ZTST_skipok=
 ZTST_unimplemented=
-while [[ -z "$ZTST_unimplemented" ]] && ZTST_getsect $ZTST_skipok; do
+while ZTST_getsect $ZTST_skipok; do
   case $ZTST_cursect in
     (prep) if (( ${ZTST_sects[prep]} + ${ZTST_sects[test]} + \
 	        ${ZTST_sects[clean]} )); then
@@ -595,6 +605,7 @@ while [[ -z "$ZTST_unimplemented" ]] && ZTST_getsect $ZTST_skipok; do
 	    break   # skip %test and %clean sections
 	  fi
 	  ZTST_prep || ZTST_skipok=1
+          [[ -z $ZTST_unimplemented ]] || break
 	  ZTST_sects[prep]=1
 	  ;;
     (test)
@@ -624,10 +635,11 @@ while [[ -z "$ZTST_unimplemented" ]] && ZTST_getsect $ZTST_skipok; do
   esac
 done
 
-if [[ -n "$ZTST_unimplemented" ]]; then
+if (( ZTST_testfailed )); then
+  exit 1
+elif [[ -n $ZTST_unimplemented ]]; then
   print -r - "$ZTST_testname: skipped ($ZTST_unimplemented)"
-  ZTST_testfailed=2
-elif (( ! $ZTST_testfailed )); then
+  exit 2
+else
   print -r - "$ZTST_testname: all tests successful."
 fi
-exit $(( ZTST_testfailed ))
