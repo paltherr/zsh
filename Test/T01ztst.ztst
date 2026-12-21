@@ -433,7 +433,7 @@ F:BUG:The break statement should be caught and the second test should run.
 F:BUG:The continue statement should be caught and the second test should run.
 >FN: starting.
 >test1
->Test FN failed: bad line found before or after section:
+>Test FN failed: found bad line:
 >  echo test2 >&\$ZTST_fd
 >Was testing: test1
 >${FAIL}FN: test failed.${f}
@@ -808,11 +808,8 @@ F:BUG:setting ZTST_unimplemented in section "clean" should not skip anything.
 >prep
 >Test FN failed: bad section name: bad2
 >${FAIL}FN: test failed.${f}
->test
->Test FN failed: bad section name: bad3
->${FAIL}FN: test failed.${f}
->clean
->Test FN failed: bad section name: bad4
+>Test FN failed: found bad line:
+>  echo bad2 >&\$ZTST_fd
 >${FAIL}FN: test failed.${f}
 
 # Misplaced sections
@@ -842,12 +839,12 @@ F:BUG:setting ZTST_unimplemented in section "clean" should not skip anything.
     0:test
   '
 1q:misplaced "clean" section
-F:BUG:The "prep" and "test" sections should not be run.
 >FN: starting.
 >Test FN failed: bad use of \`clean' section
 >${FAIL}FN: test failed.${f}
->prep
->test
+>Test FN failed: found bad line:
+>  echo clean >&\$ZTST_fd
+>${FAIL}FN: test failed.${f}
 
 # Duplicate sections
 
@@ -905,6 +902,9 @@ F:BUG:The "prep" and "test" sections should not be run.
 >clean1
 >Test FN failed: bad use of \`clean' section
 >${FAIL}FN: test failed.${f}
+>Test FN failed: found bad line:
+>  echo clean2 >&\$ZTST_fd
+>${FAIL}FN: test failed.${f}
 
 # Bad lines
 
@@ -919,10 +919,9 @@ F:BUG:The "prep" and "test" sections should not be run.
       echo clean >&$ZTST_fd
   '
 1q:bad line in "prep" section (before code chunk)
-F:BUG:The displayed line should be the bad one.
 >FN: starting.
->Test FN failed: bad line found before or after section:
->  echo prep >&\$ZTST_fd
+>Test FN failed: found bad line:
+>BAD LINE
 >${FAIL}FN: test failed.${f}
 
   ztst-text FN '
@@ -935,13 +934,12 @@ F:BUG:The displayed line should be the bad one.
     %clean
       echo clean >&$ZTST_fd
   '
-0q:bad line in "prep" section (after code chunk)
-F:BUG:The bad line should trigger an error.
+1q:bad line in "prep" section (after code chunk)
 >FN: starting.
 >prep
->test
->clean
->FN: all tests successful.
+>Test FN failed: found bad line:
+>BAD LINE
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %test
@@ -960,7 +958,7 @@ F:BUG:The bad line should trigger an error.
 1q:bad line in "test" section (before test)
 >FN: starting.
 >test1
->Test FN failed: bad line in test block:
+>Test FN failed: found bad line:
 >BAD LINE
 >${FAIL}FN: test failed.${f}
 >clean
@@ -982,7 +980,7 @@ F:BUG:The bad line should trigger an error.
 1q:bad line in "test" section (after test)
 >FN: starting.
 >test1
->Test FN failed: bad line in test block:
+>Test FN failed: found bad line:
 >BAD LINE
 >Was testing: test2
 >${FAIL}FN: test failed.${f}
@@ -997,11 +995,10 @@ F:BUG:The bad line should trigger an error.
       echo clean >&$ZTST_fd
   '
 1q:bad line in "clean" section (before code chunk)
-F:BUG:The displayed line should be the bad one.
 >FN: starting.
 >test
->Test FN failed: bad line found before or after section:
->  echo clean >&\$ZTST_fd
+>Test FN failed: found bad line:
+>BAD LINE
 >${FAIL}FN: test failed.${f}
 
   ztst-text FN '
@@ -1012,12 +1009,13 @@ F:BUG:The displayed line should be the bad one.
       echo clean >&$ZTST_fd
     BAD LINE
   '
-0q:bad line in "clean" section (after code chunk)
-F:BUG:The bad line should trigger an error.
+1q:bad line in "clean" section (after code chunk)
 >FN: starting.
 >test
 >clean
->FN: all tests successful.
+>Test FN failed: found bad line:
+>BAD LINE
+>${FAIL}FN: test failed.${f}
 
 # Regression tests
 
