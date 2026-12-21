@@ -136,12 +136,12 @@ ZTST_verbose() {
   local lev=$1
   shift
   if [[ -n $ZTST_verbose && $ZTST_verbose -ge $lev ]]; then
-    print -r -u $ZTST_fd -- $*
+    print -r -u $ZTST_fd - $*
   fi
 }
 ZTST_hashmark() {
   if [[ ZTST_verbose -le 0 && -t $ZTST_fd ]]; then
-    print -n -u$ZTST_fd -- ${(pl:SECONDS::\#::\#\r:)}
+    print -n -u$ZTST_fd - ${(pl:SECONDS::\#::\#\r:)}
   fi
   (( SECONDS > COLUMNS+1 && (SECONDS -= COLUMNS) ))
 }
@@ -265,9 +265,9 @@ $ZTST_redir"
   esac
   if [[ $ZTST_flags = *q* && $char = '<' ]]; then
     # delay substituting output until variables are set
-    print -r -- "${(e)ZTST_redir}" >>$fn
+    print -r - "${(e)ZTST_redir}" >>$fn
   else
-    print -r -- "$ZTST_redir" >>$fn
+    print -r - "$ZTST_redir" >>$fn
   fi
 
   return 0
@@ -390,7 +390,7 @@ ZTST_diff() {
   fi
 
   if [[ "$diff_ret" != "0" ]]; then
-    print -r -- "$diff_out"
+    print -r - "$diff_out"
   fi
 
   return "$diff_ret"
@@ -526,7 +526,7 @@ $(<$ZTST_terr)"
       if [[ $ZTST_flags = *q* && -s $ZTST_out ]]; then
 	substlines="$(<$ZTST_out)"
 	rm -rf $ZTST_out
-	print -r -- "${(e)substlines}" >$ZTST_out
+        print -r - "${(e)substlines}" >$ZTST_out
       fi
       if [[ $ZTST_flags != *d* ]] && ! $ZTST_diff $diff_out $ZTST_out $ZTST_tout; then
         if (( expected_to_fail )); then
@@ -542,7 +542,7 @@ $(<$ZTST_terr)}"
       if [[ $ZTST_flags = *q* && -s $ZTST_err ]]; then
 	substlines="$(<$ZTST_err)"
 	rm -rf $ZTST_err
-	print -r -- "${(e)substlines}" >$ZTST_err
+        print -r - "${(e)substlines}" >$ZTST_err
       fi
       if [[ $ZTST_flags != *D* ]] && ! $ZTST_diff $diff_err $ZTST_err $ZTST_terr; then
         if (( expected_to_fail )); then
