@@ -149,6 +149,8 @@ ZTST_hashmark() 1>&$ZTST_fd {
   (( SECONDS > COLUMNS+1 && (SECONDS -= COLUMNS) ))
 }
 
+(( ZTST_booted )) || print -r - "$ZTST_testname: starting."
+
 # If the currently running zsh and ztst.zsh aren't the ones found
 # under ZTST_objroot and ZTST_srcroot, something is deeply wrong.
 if [[ ! $ZTST_zsh -ef $ZSH_EXEPATH ]]; then
@@ -575,8 +577,6 @@ $ZTST_code"
 # Remember which sections we've done.
 typeset -A ZTST_sects
 ZTST_sects=(prep 0 test 0 clean 0)
-
-print -r - "$ZTST_testname: starting."
 
 # Now go through all the different sections until the end.
 # prep section may set ZTST_unimplemented, in this case the actual
