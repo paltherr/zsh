@@ -430,7 +430,8 @@ $ZTST_curline"
           ZTST_getline || break 2
           continue
           ;;
-	([[:space:]]##[^[:space:]]*) ZTST_getchunk
+        ([[:space:]]##[^[:space:]]*)
+          ZTST_getchunk
 	  if [[ $ZTST_curline == (#b)([-0-9]##)([[:alpha:]]#)(:*)# ]]; then
 	    ZTST_xstatus=$match[1]
 	    ZTST_flags=$match[2]
@@ -443,7 +444,8 @@ $ZTST_curline"
 	  ZTST_getline
 	  found=1
 	  ;;
-        ('<'*) ZTST_getredir || break 2
+        ('<'*)
+          ZTST_getredir || break 2
 	  found=1
 	  ;;
 	('*>'*)
@@ -462,12 +464,14 @@ $ZTST_curline"
           ZTST_getredir || break 2
 	  found=1
 	  ;;
-	('F:'*) ZTST_failmsg="${ZTST_failmsg:+${ZTST_failmsg}
+        ('F:'*)
+          ZTST_failmsg="${ZTST_failmsg:+${ZTST_failmsg}
 }  ${ZTST_curline[3,-1]}"
 	  ZTST_getline
 	  found=1
           ;;
-	(*) ZTST_testfailed "found bad line:
+        (*)
+          ZTST_testfailed "found bad line:
 $ZTST_curline"
           break 2
           ;;
@@ -575,8 +579,7 @@ $ZTST_code"
 
 
 # Remember which sections we've done.
-typeset -A ZTST_sects
-ZTST_sects=(prep 0 test 0 clean 0)
+typeset -A ZTST_sects=(prep 0 test 0 clean 0)
 
 # Now go through all the different sections until the end.
 # prep section may set ZTST_unimplemented, in this case the actual
@@ -589,25 +592,27 @@ while ZTST_getsect; do
   fi
   ZTST_sects[$ZTST_cursect]=1
   case $ZTST_cursect in
-    (prep) if (( $ZTST_sects[test] )); then
-            ZTST_testfailed "\`prep' section must come before \`test' section"
-          else
-            ZTST_prep
-            [[ -z $ZTST_unimplemented ]] || break
-	  fi
-	  ;;
+    (prep)
+      if (( $ZTST_sects[test] )); then
+        ZTST_testfailed "\`prep' section must come before \`test' section"
+      else
+        ZTST_prep
+        [[ -z $ZTST_unimplemented ]] || break
+      fi
+      ;;
     (test)
-          (( ZTST_testfailed )) || ZTST_test
-	  ;;
+      (( ZTST_testfailed )) || ZTST_test
+      ;;
     (clean)
-           if (( ! $ZTST_sects[test] )); then
-             ZTST_testfailed "\`clean' section must come after \`test' section"
-	   else
-	     ZTST_clean
-	   fi
-	   ;;
-    *) ZTST_testfailed "bad section name: $ZTST_cursect"
-       ;;
+      if (( ! $ZTST_sects[test] )); then
+        ZTST_testfailed "\`clean' section must come after \`test' section"
+      else
+        ZTST_clean
+      fi
+      ;;
+    *)
+      ZTST_testfailed "bad section name: $ZTST_cursect"
+      ;;
   esac
 done
 
