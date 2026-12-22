@@ -1053,7 +1053,6 @@ F:a subshell, which is not always exactly the same as running at the top-level.
     %bad
   '
 1q:test name and F: messages don't propagate into subsequent errors (passing expected to fail test)
-F:BUG:The test's name and F: message should not be deisplayed after the bad section name error.
 >FN: starting.
 >test
 >Test FN was expected to fail, but passed.
@@ -1062,10 +1061,7 @@ F:BUG:The test's name and F: message should not be deisplayed after the bad sect
 >The following may (or may not) help identifying the cause:
 >  message
 >Test FN failed: bad section name: bad
->Was testing: test
 >${FAIL}FN: test failed.${f}
->The following may (or may not) help identifying the cause:
->  message
 
   ZTST_continue=0 \
   ztst-text FN '
@@ -1076,7 +1072,6 @@ F:BUG:The test's name and F: message should not be deisplayed after the bad sect
     %bad
   '
 1q:test name and F: messages don't propagate into subsequent errors (failing test)
-F:BUG:The test's name and F: message should not be deisplayed after the bad section name error.
 >FN: starting.
 >test
 >Test FN failed: bad status 0, expected 1 from:
@@ -1086,7 +1081,4 @@ F:BUG:The test's name and F: message should not be deisplayed after the bad sect
 >The following may (or may not) help identifying the cause:
 >  message
 >Test FN failed: bad section name: bad
->Was testing: test
 >${FAIL}FN: test failed.${f}
->The following may (or may not) help identifying the cause:
->  message

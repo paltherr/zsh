@@ -404,7 +404,7 @@ ZTST_test() {
   local ZTST_skip
   integer expected_to_fail ZTST_failures
 
-  while true; do
+  while (( ! ZTST_testfailed || ZTST_continue )); do
     rm -f $ZTST_in $ZTST_out $ZTST_err
     touch $ZTST_in $ZTST_out $ZTST_err
     ZTST_message=''
@@ -436,12 +436,12 @@ $ZTST_curline"
 	  else
 	    ZTST_testfailed "expecting test status at:
 $ZTST_curline"
-	    return 1
+            break 2
 	  fi
 	  ZTST_getline
 	  found=1
 	  ;;
-	('<'*) ZTST_getredir || return 1
+        ('<'*) ZTST_getredir || break 2
 	  found=1
 	  ;;
 	('*>'*)
@@ -449,7 +449,7 @@ $ZTST_curline"
 	  diff_out=p
 	  ;&
 	('>'*)
-	  ZTST_getredir || return 1
+          ZTST_getredir || break 2
 	  found=1
 	  ;;
 	('*?'*)
@@ -457,7 +457,7 @@ $ZTST_curline"
 	  diff_err=p
 	  ;&
 	('?'*)
-	  ZTST_getredir || return 1
+          ZTST_getredir || break 2
 	  found=1
 	  ;;
 	('F:'*) ZTST_failmsg="${ZTST_failmsg:+${ZTST_failmsg}
@@ -467,7 +467,7 @@ $ZTST_curline"
           ;;
 	(*) ZTST_testfailed "found bad line:
 $ZTST_curline"
-	  return 1
+          break 2
           ;;
       esac
     done
@@ -513,7 +513,7 @@ $ZTST_code"
 $ZTST_code${$(<$ZTST_terr):+
 Error output:
 $(<$ZTST_terr)}"
-        if (( ZTST_continue ));then continue; else return 1; fi
+        continue
       fi
 
       ZTST_verbose 2 "ZTST_test: test produced standard output:
@@ -536,7 +536,7 @@ $(<$ZTST_terr)"
 $ZTST_code${$(<$ZTST_terr):+
 Error output:
 $(<$ZTST_terr)}"
-        if (( ZTST_continue ));then continue; else return 1; fi
+        continue
       fi
       if [[ $ZTST_flags = *q* && -s $ZTST_err ]]; then
 	substlines="$(<$ZTST_err)"
@@ -550,26 +550,25 @@ $(<$ZTST_terr)}"
         fi
 	ZTST_testfailed "error output differs from expected as shown above for:
 $ZTST_code"
-        if (( ZTST_continue ));then continue; else return 1; fi
+        continue
       fi
       if (( expected_to_fail )); then
         ZTST_testxpassed
-        if (( ZTST_continue ));then continue; else return 1; fi
+        continue
       fi
     fi
     ZTST_verbose 1 "Test successful."
   done
 
-  if (( ZTST_failures )); then
-    ZTST_verbose 1 "ZTST_test: $ZTST_failures test(s) failed"
-  else
+  if (( ! ZTST_failures )); then
     ZTST_verbose 2 "ZTST_test: all tests successful"
+  elif (( ZTST_continue )); then
+    ZTST_verbose 1 "ZTST_test: $ZTST_failures test(s) failed"
   fi
 
-  # reset message to keep ZTST_testfailed output correct
+  # Reset messages to keep ZTST_testfailed() output correct.
   ZTST_message=''
-
-  return ZTST_failures
+  ZTST_failmsg=''
 }
 
 
