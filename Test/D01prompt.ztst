@@ -50,9 +50,10 @@
   if true; then true; else false; fi
   unsetopt xtrace
 0:`%_' prompt escape
-?if> true
-?then> true
-?> unsetopt xtrace
+F:The "cursh" prefix comes from ZTST_execchunk's "{...} always {...}" statement.
+?cursh if> true
+?cursh then> true
+?cursh> unsetopt xtrace
 
   diff =(print -P '%#') =(print -P '%(!.#.%%)')
 0:`%#' prompt escape and its equivalent

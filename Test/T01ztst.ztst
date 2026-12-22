@@ -413,11 +413,19 @@
       echo test2 >&$ZTST_fd
     0:test2
   '
-0q:out of loop break statements are caught
-F:BUG:The break statement should be caught and the second test should run.
+1q:out of loop break statements are caught
 >FN: starting.
 >test1
->FN: all tests successful.
+>${B}--- expected${b}
+>${B}+++ actual${b}
+>${Fc}@@ -0,0 +1 @@${f}
+>${Fg}+ZTST_execchunk:1: \`break' active at end of function scope${f}
+>Test FN failed: error output differs from expected as shown above for:
+>  echo test1 >&\$ZTST_fd
+>  break 99
+>Was testing: test1
+>${FAIL}FN: test failed.${f}
+>test2
 
   ZTST_continue=1 \
   ztst-text FN '
@@ -430,13 +438,19 @@ F:BUG:The break statement should be caught and the second test should run.
     0:test2
   '
 1q:out of loop continue statements are caught
-F:BUG:The continue statement should be caught and the second test should run.
 >FN: starting.
 >test1
->Test FN failed: found bad line:
->  echo test2 >&\$ZTST_fd
+>${B}--- expected${b}
+>${B}+++ actual${b}
+>${Fc}@@ -0,0 +1,2 @@${f}
+>${Fg}+ZTST_execchunk:1: \`continue' active at end of function scope${f}
+>${Fg}+ZTST_execchunk:1: \`break' active at end of function scope${f}
+>Test FN failed: error output differs from expected as shown above for:
+>  echo test1 >&\$ZTST_fd
+>  continue 99
 >Was testing: test1
 >${FAIL}FN: test failed.${f}
+>test2
 
   ztst-text FN '
     %test

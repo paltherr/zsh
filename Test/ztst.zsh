@@ -83,6 +83,8 @@ while [[ $1 = [-+]* ]]; do
   set $1
   shift
 done
+# Don't let "eval"ed continue & break propagate out of ZTST_execchunk.
+setopt localloops
 # Options set in main script
 ZTST_mainopts=(${(kv)options})
 
@@ -274,16 +276,17 @@ $ZTST_redir"
 # Execute an indented chunk.  Redirections will already have
 # been set up, but we need to handle the options.
 ZTST_execchunk() {
-  setopt localloops # don't let continue & break propagate out
-  options=($ZTST_testopts)
-  () {
-      unsetopt localloops
+  () { # Don't let return, break, and continue propagate out of ZTST_execchunk.
+    {
+      options=($ZTST_testopts)
       eval "$ZTST_code"
+    } always {
+      ZTST_status=$?
+      # careful... ksh_arrays may be in effect.
+      ZTST_testopts=(${(kv)options[*]})
+      options=(${ZTST_mainopts[*]})
+    }
   }
-  ZTST_status=$?
-  # careful... ksh_arrays may be in effect.
-  ZTST_testopts=(${(kv)options[*]})
-  options=(${ZTST_mainopts[*]})
   ZTST_verbose 2 "ZTST_execchunk: status $ZTST_status"
 }
 
