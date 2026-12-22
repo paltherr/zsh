@@ -208,7 +208,6 @@ ZTST_getsect() {
     if [[ ZTST_testfailed -eq 0 && $ZTST_curline != [[:blank:]]# ]]; then
       ZTST_testfailed "found bad line:
 $ZTST_curline"
-      exit 1
     fi
     ZTST_getline || return 1
   done
@@ -595,16 +594,16 @@ ZTST_unimplemented=
 while ZTST_getsect; do
   if (( $ZTST_sects[$ZTST_cursect] )); then
     ZTST_testfailed "duplicate \`$ZTST_cursect' section not allowed"
-    break
+    continue
   fi
   ZTST_sects[$ZTST_cursect]=1
   case $ZTST_cursect in
     (prep) if (( $ZTST_sects[test] )); then
             ZTST_testfailed "\`prep' section must come before \`test' section"
-	    break   # skip %test and %clean sections
+          else
+            ZTST_prep
+            [[ -z $ZTST_unimplemented ]] || break
 	  fi
-	  ZTST_prep
-          [[ -z $ZTST_unimplemented ]] || break
 	  ;;
     (test)
           (( ZTST_testfailed )) || ZTST_test

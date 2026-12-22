@@ -827,6 +827,7 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >test
 >Test FN failed: \`prep' section must come before \`test' section
 >${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %clean
@@ -860,6 +861,7 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >prep1
 >Test FN failed: duplicate \`prep' section not allowed
 >${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %prep
@@ -879,6 +881,7 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >test1
 >Test FN failed: duplicate \`test' section not allowed
 >${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %prep
@@ -916,6 +919,7 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >Test FN failed: found bad line:
 >BAD LINE
 >${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %prep
@@ -933,6 +937,7 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >Test FN failed: found bad line:
 >BAD LINE
 >${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %test
