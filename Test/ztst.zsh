@@ -201,13 +201,11 @@ ZTST_getline() {
 
 # Get the name of the section.  It may already have been read into
 # $curline, or we may have to skip some initial comments to find it.
-# If argument present, it's OK to skip the reset of the current section,
-# so no error if we find garbage.
 ZTST_getsect() {
   local match mbegin mend
 
   while [[ $ZTST_curline != '%'(#b)([[:alnum:]]##)* ]]; do
-    if [[ $# -eq 0 && $ZTST_curline != [[:blank:]]# ]]; then
+    if [[ ZTST_testfailed -eq 0 && $ZTST_curline != [[:blank:]]# ]]; then
       ZTST_testfailed "found bad line:
 $ZTST_curline"
       exit 1
@@ -291,15 +289,13 @@ ZTST_execchunk() {
 }
 
 ZTST_prep() {
-  while [[ -z $ZTST_unimplemented ]] && ZTST_getchunk; do
+  while [[ ZTST_testfailed -eq 0 && -z $ZTST_unimplemented ]] && ZTST_getchunk; do
     ZTST_execchunk >/dev/null
     if (( ZTST_status )); then
       ZTST_testfailed "non-zero status from preparation code:
 $ZTST_code"
-      return 1
     fi
   done
-  return 0
 }
 
 ZTST_clean() {
@@ -595,9 +591,8 @@ print -r - "$ZTST_testname: starting."
 # Now go through all the different sections until the end.
 # prep section may set ZTST_unimplemented, in this case the actual
 # tests will be skipped
-ZTST_skipok=
 ZTST_unimplemented=
-while ZTST_getsect $ZTST_skipok; do
+while ZTST_getsect; do
   if (( $ZTST_sects[$ZTST_cursect] )); then
     ZTST_testfailed "duplicate \`$ZTST_cursect' section not allowed"
     break
@@ -608,16 +603,11 @@ while ZTST_getsect $ZTST_skipok; do
             ZTST_testfailed "\`prep' section must come before \`test' section"
 	    break   # skip %test and %clean sections
 	  fi
-	  ZTST_prep || ZTST_skipok=1
+	  ZTST_prep
           [[ -z $ZTST_unimplemented ]] || break
 	  ;;
     (test)
-          if [[ -z "$ZTST_skipok" ]]; then  # if no error in %prep
-            # careful here: we can't execute ZTST_test before || or &&
-            # because that affects the behaviour of traps in the tests.
-            ZTST_test
-            (( $? )) && ZTST_skipok=1
-          fi
+          (( ZTST_testfailed )) || ZTST_test
 	  ;;
     (clean)
            if (( ! $ZTST_sects[test] )); then
@@ -625,7 +615,6 @@ while ZTST_getsect $ZTST_skipok; do
 	   else
 	     ZTST_clean
 	   fi
-	   ZTST_skipok=
 	   ;;
     *) ZTST_testfailed "bad section name: $ZTST_cursect"
        ;;

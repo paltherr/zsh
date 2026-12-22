@@ -803,11 +803,12 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >FN: starting.
 >Test FN failed: bad section name: bad1
 >${FAIL}FN: test failed.${f}
->prep
 >Test FN failed: bad section name: bad2
 >${FAIL}FN: test failed.${f}
->Test FN failed: found bad line:
->  echo bad2 >&\$ZTST_fd
+>Test FN failed: bad section name: bad3
+>${FAIL}FN: test failed.${f}
+>clean
+>Test FN failed: bad section name: bad4
 >${FAIL}FN: test failed.${f}
 
 # Misplaced sections
@@ -839,9 +840,6 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 1q:misplaced "clean" section
 >FN: starting.
 >Test FN failed: \`clean' section must come after \`test' section
->${FAIL}FN: test failed.${f}
->Test FN failed: found bad line:
->  echo clean >&\$ZTST_fd
 >${FAIL}FN: test failed.${f}
 
 # Duplicate sections
