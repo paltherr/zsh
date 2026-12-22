@@ -185,6 +185,8 @@ exec {ZTST_input}<$ZTST_testfile
 ZTST_curline=''
 # The current section being run
 ZTST_cursect=''
+# The current section's arguments
+ZTST_cursect_args=()
 
 # Get a new input line.  Don't mangle spaces; set IFS locally to empty.
 # We shall skip comments at this level.
@@ -201,7 +203,7 @@ ZTST_getline() {
 ZTST_getsect() {
   local match mbegin mend
 
-  while [[ $ZTST_curline != '%'(#b)([[:alnum:]]##)* ]]; do
+  while [[ $ZTST_curline != '%'(#b)([[:alnum:]]##)(*) ]]; do
     if [[ ZTST_testfailed -eq 0 && $ZTST_curline != [[:blank:]]# ]]; then
       ZTST_testfailed "found bad line:
 $ZTST_curline"
@@ -211,6 +213,7 @@ $ZTST_curline"
   # have the next line ready waiting
   ZTST_getline
   ZTST_cursect=${match[1]}
+  ZTST_cursect_args=(${(s: :)match[2]})
   ZTST_verbose 2 "ZTST_getsect: read section name: $ZTST_cursect"
   return 0
 }
@@ -283,6 +286,13 @@ ZTST_execchunk() {
     }
   }
   ZTST_verbose 2 "ZTST_execchunk: status $ZTST_status"
+}
+
+ZTST_attr() {
+  if ZTST_getchunk; then
+    ZTST_testfailed "code chunks not allowed in \`attr' section, found:
+$ZTST_code"
+  fi
 }
 
 ZTST_prep() {
@@ -574,8 +584,21 @@ ZTST_boot_and_run() {
   # Setup the test specific run directory.
   if ! rm -rf -- $ZTST_rundir || ! mkdir -p -- $ZTST_rundir || ! chmod -- go-w $ZTST_rundir; then
     ZTST_testfailed "can't create $ZTST_rundir for exclusive use."
-    return 1
   fi
+
+  # Process test attributes specified on "attr" section.
+  if ZTST_getsect && [[ $ZTST_cursect = attr ]]; then
+    local attr
+    for attr in $ZTST_cursect_args; do
+      case $attr in
+        (*)
+          ZTST_testfailed "unrecognized attribute for \`attr' section: $attr"
+          ;;
+      esac
+    done
+  fi
+
+  (( ZTST_testfailed )) && return 1
 
   # Run the test, this time for real.
   export ZTST_booted=1
@@ -600,7 +623,7 @@ unset ZTST_srcdir ZTST_exe
 cd -- $ZTST_rundir
 
 # Remember which sections we've done.
-typeset -A ZTST_sects=(prep 0 test 0 clean 0)
+typeset -A ZTST_sects=(attr 0 prep 0 test 0 clean 0)
 
 # Now go through all the different sections until the end.
 # prep section may set ZTST_unimplemented, in this case the actual
@@ -613,6 +636,13 @@ while ZTST_getsect; do
   fi
   ZTST_sects[$ZTST_cursect]=1
   case $ZTST_cursect in
+    (attr)
+      if (( $ZTST_sects[prep] || $ZTST_sects[test] )); then
+        ZTST_testfailed "\`attr' section must come first"
+      else
+        ZTST_attr
+      fi
+      ;;
     (prep)
       if (( $ZTST_sects[test] )); then
         ZTST_testfailed "\`prep' section must come before \`test' section"

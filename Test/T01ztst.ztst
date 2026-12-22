@@ -560,6 +560,7 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 # Sections and control flow
 
   ztst-text FN '
+    %attr
     %prep
       echo prep >&$ZTST_fd
     %test
@@ -638,6 +639,23 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >FN: starting.
 >clean
 >FN: all tests successful.
+
+# Test attributes
+
+  ztst-text FN '
+    %attr bad-attribute
+    %prep
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+1q:bad test attribute
+>FN: starting.
+>Test FN failed: unrecognized attribute for \`attr' section: bad-attribute
+>${FAIL}FN: test failed.${f}
 
 # ZTST_unimplemented
 
@@ -831,6 +849,23 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 # Misplaced sections
 
   ztst-text FN '
+    %prep
+      echo prep >&$ZTST_fd
+    %attr
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+1q:misplaced "attr" section
+>FN: starting.
+>prep
+>Test FN failed: \`attr' section must come first
+>${FAIL}FN: test failed.${f}
+>clean
+
+  ztst-text FN '
     %test
       echo test >&$ZTST_fd
     0:test
@@ -861,6 +896,23 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >${FAIL}FN: test failed.${f}
 
 # Duplicate sections
+
+  ztst-text FN '
+    %attr
+    %attr
+    %prep
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+1q:duplicate "attr" section
+>FN: starting.
+>Test FN failed: duplicate \`attr' section not allowed
+>${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %prep
@@ -920,6 +972,42 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >${FAIL}FN: test failed.${f}
 
 # Bad lines
+
+  ztst-text FN '
+    %attr
+    BAD LINE
+    %prep
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+1q:bad line in "attr" section
+>FN: starting.
+>Test FN failed: found bad line:
+>BAD LINE
+>${FAIL}FN: test failed.${f}
+>clean
+
+  ztst-text FN '
+    %attr
+      BAD CODE
+    %prep
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+1q:code in "attr" section
+>FN: starting.
+>Test FN failed: code chunks not allowed in \`attr' section, found:
+>  BAD CODE
+>${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %prep
