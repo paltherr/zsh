@@ -605,8 +605,3 @@ F:Better if caught in checkclobberparam() but exec.c doesn't know scope
  }
 1:function may not access private declared in nofork
 *?*: q: can't modify read-only parameter
-
-%clean
-
-  unsetopt TYPESET_TO_UNSET
-  rm -r private.TMP

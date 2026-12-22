@@ -121,7 +121,3 @@
 
   noninteractive_integration
 0:Noninteractive shells do not emit OSC 133 markers after loading ZLE
-
-%clean
-
-  zmodload -ui zsh/zpty

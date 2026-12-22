@@ -630,7 +630,3 @@
   functions -c cant_autoload_for_copying not_copied
 1:functions -c gracefully rejects failed autoload
 ?(eval):2: cant_autoload_for_copying: function definition file not found
-
-%clean
-
- rm -f file.in file.out

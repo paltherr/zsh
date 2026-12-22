@@ -437,7 +437,3 @@ F:regression test workers/31611
 >DESCRIPTION:{abc}
 >line: {tst }{}
 >DESCRIPTION:{abc}
-
-%clean
-
-  zmodload -ui zsh/zpty

@@ -69,7 +69,3 @@
 >CURSOR: 17
 >BUFFER: echo !
 >CURSOR: 5
-
-%clean
-
-  zmodload -ui zsh/zpty

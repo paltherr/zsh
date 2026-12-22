@@ -105,7 +105,3 @@
 >DESCRIPTION:{last}
 >NO:{val}
 >line: {tst true val false false }{}
-
-%clean
-
-  zmodload -ui zsh/zpty

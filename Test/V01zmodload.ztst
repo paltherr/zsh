@@ -5,7 +5,6 @@
 # the config.modules file.  This differs for static vs. dynamic builds.
 
  mods=()
- deps="$(zmodload -Ld)"
  while read name modfile link auto load funcs
  do
    [[ $name == \#* ]] && continue
@@ -420,9 +419,3 @@
 >b:zparseopts
 >b:zregexparse
 ?b:zparseopts
-
-%clean
-
- eval "$deps"
- unset deps name modfile link auto load funcs mods moddeps
- unfunction zmodunload

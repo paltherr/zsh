@@ -330,7 +330,3 @@
 *>\[[0-9]##\]  + (stopped|suspended)*sleep*
 *>\[[0-9]##\]    continued*
 *>\[[0-9]##\]  + (stopped|suspended)*sleep*
-
-%clean
-
-  zmodload -ui zsh/zpty

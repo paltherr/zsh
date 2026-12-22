@@ -99,7 +99,3 @@
 >DESCRIPTION:{%2Fdesc%f}
 >NO:{a  -- adesc}
 >NO:{b  -- %2Fbdesc%f}
-
-%clean
-
-  zmodload -ui zsh/zpty

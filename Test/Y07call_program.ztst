@@ -104,7 +104,3 @@
 >MESSAGE:{a b c}
 >line: {tst }{}
 >MESSAGE:{priv print a b c}
-
-%clean
-
-  zmodload -ui zsh/zpty

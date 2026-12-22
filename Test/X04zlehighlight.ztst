@@ -291,7 +291,3 @@
   zpty_stop
 0:foreground and background opacity
 >0m: 1m38;2;0;0;95m48;2;213;231;194mab38;2;134;0;57m48;2;217;240;148mcd38;2;0;0;95m48;2;213;231;194me
-
-%clean
-
-  zmodload -ui zsh/zpty

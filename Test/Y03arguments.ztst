@@ -918,7 +918,3 @@ F:shouldn't offer -t in the first case (with stacked options)
 >DESCRIPTION:{option}
 >NO:{-x}
 >NO:{-y}
-
-%clean
-
-  zmodload -ui zsh/zpty

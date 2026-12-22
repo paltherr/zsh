@@ -101,6 +101,3 @@
 0:git with option, assignment & subcmd
 >git is WHENCE:{git}
 >GIT:{'help' 'clone'}
-
-
-%clean

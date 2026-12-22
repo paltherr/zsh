@@ -565,7 +565,3 @@
 0:Repeats of vim-sync-incarg work in pane 2
 >BUFFER: echo 4
 >CURSOR: 5
-
-%clean
-
-  zmodload -ui zsh/zpty

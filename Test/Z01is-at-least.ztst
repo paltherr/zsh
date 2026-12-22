@@ -38,5 +38,3 @@
     is-at-least $min $cur || echo  "$min ≰ $cur"
   done
 0:numerical or lexical order
-
-%clean

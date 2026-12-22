@@ -608,7 +608,3 @@
 0:for a vi command, wait to allow a longer binding to be used
 >BUFFER: yksitwo
 >CURSOR: 4
-
-%clean
-
-  zmodload -ui zsh/zpty

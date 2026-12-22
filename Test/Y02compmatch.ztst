@@ -767,7 +767,3 @@
 >line: {tst foo-bar-}{}
 >COMPADD:{}
 >INSERT_POSITIONS:{12}
-
-%clean
-
-  zmodload -ui zsh/zpty

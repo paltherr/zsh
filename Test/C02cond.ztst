@@ -462,6 +462,3 @@ F:scenario if you encounter it.
 %clean
   # This works around a bug in rm -f in some versions of Cygwin
   chmod 644 unmodish
-  for tmpfile in $newnewnew $unmodified $zlnfs; do
-    [[ -f $tmpfile  ]] && rm -f $tmpfile
-  done

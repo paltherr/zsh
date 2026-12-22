@@ -509,7 +509,3 @@ F:must do this before evaluating the next test block
  purr ${ .zsh.cmdsubst=error }
 1:reserved parameter name (without crashing)
 *?*.zsh.cmdsubst: can't modify read-only parameter
-
-%clean
-
-  unfunction purr purl

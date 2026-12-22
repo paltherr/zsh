@@ -1192,8 +1192,3 @@ F:Must be tested with a top-level script rather than source or function
 >This is TRAPEXIT
 >This is TRAPEXIT
 # Three explicit calls, one implicit call at function exit.
-
-%clean
-
-  rm -f TRAPEXIT
-

@@ -53,6 +53,3 @@
 *??*
 F:Calling zsh_math_func_min directly isn't a supported use-case, but if it
 F:returns zero, something's probably wrong.
-
-
-%clean
