@@ -399,7 +399,7 @@ ZTST_diff() {
 }
 
 ZTST_test() {
-  local last match mbegin mend found substlines
+  local match mbegin mend found substlines
   local diff_out diff_err
   local ZTST_skip
   integer expected_to_fail ZTST_failures
@@ -419,21 +419,15 @@ ZTST_test() {
       ZTST_verbose 2 "ZTST_test: examining line:
 $ZTST_curline"
       case $ZTST_curline in
-	(%*) if [[ $found = 0 ]]; then
-	      break 2
-	    else
-	      last=1
-	      break
-	    fi
-	    ;;
+        (%*)
+          (( found )) && break
+          break 2
+          ;;
 	([[:space:]]#)
-	    if [[ $found = 0 ]]; then
-	      ZTST_getline || break 2
-	      continue
-	    else
-	      break
-	    fi
-	    ;;
+          (( found )) && break
+          ZTST_getline || break 2
+          continue
+          ;;
 	([[:space:]]##[^[:space:]]*) ZTST_getchunk
 	  if [[ $ZTST_curline == (#b)([-0-9]##)([[:alpha:]]#)(:*)# ]]; then
 	    ZTST_xstatus=$match[1]
@@ -497,11 +491,7 @@ $ZTST_code"
       if [[ -n $ZTST_skip ]]; then
 	ZTST_verbose 0 "Test case skipped: $ZTST_skip"
 	ZTST_skip=
-	if [[ -n $last ]]; then
-	  break
-	else
-	  continue
-	fi
+        continue
       fi
 
       if [[ $ZTST_flags = *f* ]]; then
@@ -568,7 +558,6 @@ $ZTST_code"
       fi
     fi
     ZTST_verbose 1 "Test successful."
-    [[ -n $last ]] && break
   done
 
   if (( ZTST_failures )); then
