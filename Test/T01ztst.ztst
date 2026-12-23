@@ -22,6 +22,7 @@
   #
   # $0 [<option>...] <file-name>
   ztst() {
+    ZTST_booted= \
     ZTST_exe=$ZTST_zsh \
     ZTST_srcdir=$ZTST_srcroot/Test \
     ZTST_failcolor=$failcolor \
@@ -497,9 +498,11 @@ F:a subshell, which is not always exactly the same as running at the top-level.
     %clean
       echo clean1 >&$ZTST_fd
   '
-139q:interrupted test
+1q:interrupted test
 >FN: starting.
 >test1
+>Test FN failed: caught signal SIGSEGV.
+>${FAIL}FN: test failed.${f}
 
 # F: messages
 

@@ -55,6 +55,7 @@
   #
   # $0 [<file-name>...]
   runtests-files() {
+    ZTST_booted= \
     ZTST_exe=$ZTST_zsh \
     ZTST_srcdir=$ZTST_srcroot/Test \
     ZTST_failcolor=$failcolor \
@@ -179,7 +180,8 @@
   '
 1q:interrupted test
 >interrupted.ztst: starting.
->${FAIL}interrupted.ztst: test failed: SIGSEGV.${f}
+>Test interrupted.ztst failed: caught signal SIGSEGV.
+>${FAIL}interrupted.ztst: test failed.${f}
 >
 >${FAIL}***********************************************
 >0 successful test scripts, 1 failure, 0 skipped

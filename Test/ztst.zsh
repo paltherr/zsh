@@ -51,9 +51,6 @@ ZTST_srcroot=$ZTST_srcdir:a:h
 # Root directory of the object tree (where file "config.h" is located)
 ZTST_objroot=$ZTST_exe:a:h:h
 
-# Unset relative paths inherited from the Makefile.
-unset ZTST_srcdir ZTST_exe
-
 # Path to the "zsh" binary
 ZTST_zsh=$ZTST_objroot/Src/zsh
 
@@ -78,6 +75,7 @@ zmodload zsh/parameter
 # Options set in test code (i.e. by default all standard options)
 ZTST_testopts=(${(kv)options})
 
+ZTST_mainargs=("$@")
 setopt extendedglob nonomatch
 while [[ $1 = [-+]* ]]; do
   set $1
@@ -160,13 +158,8 @@ if [[ ! $ZTST_srcroot/Test/ztst.zsh -ef $0 ]]; then
   ZTST_testfailed "inconsistent source root: $ZTST_srcroot/Test/ztst.zsh != $0"
 fi
 
-# Setup test specific run directory and cd into it.
+# The test specific run directory
 ZTST_rundir=$ZTST_objroot/Test/rundirs.tmp/${${ZTST_testfile##($ZTST_srcroot/Test/|/)}%.ztst}
-if ! rm -rf $ZTST_rundir || ! mkdir -p $ZTST_rundir || ! chmod go-w $ZTST_rundir; then
-  ZTST_testfailed "can't create $ZTST_rundir for exclusive use."
-  exit 1
-fi
-cd $ZTST_rundir
 
 # Create all temporary files inside the test specific run directory.
 TMPPREFIX=$ZTST_rundir/zsh
@@ -577,6 +570,34 @@ $ZTST_code"
   ZTST_failmsg=''
 }
 
+ZTST_boot_and_run() {
+  # Setup the test specific run directory.
+  if ! rm -rf $ZTST_rundir || ! mkdir -p $ZTST_rundir || ! chmod go-w $ZTST_rundir; then
+    ZTST_testfailed "can't create $ZTST_rundir for exclusive use."
+    return 1
+  fi
+
+  # Run the test, this time for real.
+  export ZTST_booted=1
+  $ZTST_zsh +Z -f $ZTST_srcroot/Test/ztst.zsh "$ZTST_mainargs[@]"
+  integer result=$?
+
+  # Handle exits caused by OS signals.
+  if (( result > 128 )); then
+    ZTST_testfailed "caught signal SIG$signals[result - 127]."
+    return 1
+  fi
+  return result
+}
+
+# If not yet booted, boot, run, and exit.
+(( ZTST_booted )) || { ZTST_boot_and_run; exit $? }
+
+# Unset relative paths inherited from the Makefile.
+unset ZTST_srcdir ZTST_exe
+
+# Cd into the test specific run directory and run the test for real.
+cd $ZTST_rundir
 
 # Remember which sections we've done.
 typeset -A ZTST_sects=(prep 0 test 0 clean 0)
