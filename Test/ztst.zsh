@@ -186,10 +186,8 @@ exec {ZTST_input}<$ZTST_testfile
 
 # The current line read from the test file.
 ZTST_curline=''
-# The current section being run
-ZTST_cursect=''
-# The current section's arguments
-ZTST_cursect_args=()
+# The line number of the current line
+integer ZTST_curline_ln=0
 
 # Get a new input line.  Don't mangle spaces; set IFS locally to empty.
 # We shall skip comments at this level.
@@ -197,9 +195,17 @@ ZTST_getline() {
   local IFS=
   while true; do
     read -u $ZTST_input -r ZTST_curline || return 1
+    (( ++ZTST_curline_ln ))
     [[ $ZTST_curline == \#* ]] || return 0
   done
 }
+
+# The current section being run
+ZTST_cursect=''
+# The line number of the current section
+integer ZTST_cursect_ln=0
+# The current section's arguments
+ZTST_cursect_args=()
 
 # Get the name of the section.  It may already have been read into
 # $curline, or we may have to skip some initial comments to find it.
@@ -213,24 +219,26 @@ $ZTST_curline"
     fi
     ZTST_getline || return 1
   done
-  # have the next line ready waiting
-  ZTST_getline
-  ZTST_cursect=${match[1]}
+  ZTST_cursect=${match[1]} && (( ZTST_cursect_ln=ZTST_curline_ln ))
   ZTST_cursect_args=(${(s: :)match[2]})
+  # Have the next line ready waiting.
+  ZTST_getline
   ZTST_verbose 2 "ZTST_getsect: read section name: $ZTST_cursect"
   return 0
 }
 
+# The current code chunk
+ZTST_code=''
+# The line number of the current code chunk
+integer ZTST_code_ln=0
+
 # Read in an indented code chunk for execution
 ZTST_getchunk() {
-  # Code chunks are always separated by blank lines or the
-  # end of a section, so if we already have a piece of code,
-  # we keep it.  Currently that shouldn't actually happen.
-  ZTST_code=''
-  # First find the chunk.
+  # Code chunks may be preceded by blank lines.
   while [[ $ZTST_curline = [[:blank:]]# ]]; do
     ZTST_getline || break
   done
+  ZTST_code='' && (( ZTST_code_ln=ZTST_curline_ln ))
   while [[ $ZTST_curline = [[:blank:]]##[^[:blank:]]* ]]; do
     ZTST_code="${ZTST_code:+${ZTST_code}
 }${ZTST_curline}"
@@ -415,7 +423,7 @@ ZTST_test() {
   while (( ! ZTST_testfailed || ZTST_continue )); do
     rm -f -- $ZTST_in $ZTST_out $ZTST_err
     touch -- $ZTST_in $ZTST_out $ZTST_err
-    ZTST_message=''
+    ZTST_message='' && (( ZTST_message_ln=0 ))
     ZTST_failmsg=''
     found=0
     diff_out=d
@@ -442,6 +450,7 @@ $ZTST_curline"
 	    ZTST_xstatus=$match[1]
 	    ZTST_flags=$match[2]
 	    ZTST_message=${match[3]:+${match[3][2,-1]}}
+            (( ZTST_message_ln=ZTST_curline_ln ))
 	  else
 	    ZTST_testfailed "expecting test status at:
 $ZTST_curline"
@@ -579,7 +588,7 @@ $ZTST_code"
   fi
 
   # Reset messages to keep ZTST_testfailed() output correct.
-  ZTST_message=''
+  ZTST_message='' && (( ZTST_message_ln=0 ))
   ZTST_failmsg=''
 }
 
