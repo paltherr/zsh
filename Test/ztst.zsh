@@ -89,11 +89,14 @@ ZTST_mainopts=(${(kv)options})
 ZTST_testname=$1
 ZTST_testfile=$1:a
 
+# The shell's standard output
+exec {ZTST_fd}>&1
+# Whether the test had any failure
 integer ZTST_testfailed=0
 
 # Report failure.  Note that all output regarding the tests goes to stdout.
 # That saves an unpleasant mixture of stdout and stderr to sort out.
-ZTST_testfailed() {
+ZTST_testfailed() 1>&$ZTST_fd {
   print -r "Test $ZTST_testname failed: $1"
   if [[ -n $ZTST_message ]]; then
     print -r "Was testing: $ZTST_message"
@@ -113,7 +116,7 @@ $ZTST_failmsg"
   (( ++ZTST_failures ))
   return 1
 }
-ZTST_testxpassed() {
+ZTST_testxpassed() 1>&$ZTST_fd {
   print -r "Test $ZTST_testname was expected to fail, but passed."
   if [[ -n $ZTST_message ]]; then
     print -r "Was testing: $ZTST_message"
@@ -132,16 +135,14 @@ $ZTST_failmsg"
 }
 
 # Print messages if $ZTST_verbose is non-empty
-ZTST_verbose() {
-  local lev=$1
-  shift
-  if [[ -n $ZTST_verbose && $ZTST_verbose -ge $lev ]]; then
-    print -r -u $ZTST_fd - $*
+ZTST_verbose() 1>&$ZTST_fd {
+  if [[ ZTST_verbose -ge $1 ]]; then
+    print -r - ${*:2}
   fi
 }
-ZTST_hashmark() {
-  if [[ ZTST_verbose -le 0 && -t $ZTST_fd ]]; then
-    print -n -u$ZTST_fd - ${(pl:SECONDS::\#::\#\r:)}
+ZTST_hashmark() 1>&$ZTST_fd {
+  if [[ ZTST_verbose -le 0 && -t 1 ]]; then
+    print -n - ${(pl:SECONDS::\#::\#\r:)}
   fi
   (( SECONDS > COLUMNS+1 && (SECONDS -= COLUMNS) ))
 }
@@ -180,7 +181,7 @@ if [[ ! -r $ZTST_testfile ]]; then
   exit 1
 fi
 
-exec {ZTST_fd}>&1
+# File descriptor for reading the test file
 exec {ZTST_input}<$ZTST_testfile
 
 # The current line read from the test file.
