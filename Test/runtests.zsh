@@ -58,7 +58,7 @@ get-cpu-count() 3>&2 &>/dev/null {
 }
 
 run-test() {
-  $ZTST_exe +Z -f -- $ZTST_srcdir/ztst.zsh $test
+  $ZTST_exe +Z -f -- $ZTST_srcdir/ztst.zsh $test ${test#$ZTST_srcdir/}
 }
 
 typeset -a passing=() skipped=() failing=()
@@ -202,7 +202,7 @@ run-tests-in-parallel() {
   fi
 }
 
-typeset -a tests=(${${(f)ZTST_testlist}#./})
+typeset -a tests=(${(f)ZTST_testlist})
 if (( ZTST_jobs )); then
   run-tests-in-parallel
 else

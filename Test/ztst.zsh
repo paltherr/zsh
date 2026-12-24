@@ -3,11 +3,12 @@
 # a specified version of zsh.  With dynamic loading, any required libraries
 # must already have been installed in that case.
 #
-# Takes one argument: the name of the test file.  Currently only one such
-# file will be processed each time ztst.zsh is run.  This is slower, but
-# much safer in terms of preserving the correct status.
-# To avoid namespace pollution, all functions and parameters used
-# only by the script begin with ZTST_.
+# The test file must be provided as an argument.  It may optionally be
+# followed by a test name to use in error/log messages instead of the test
+# file.  Only one test file is processed each time ztst.zsh is run.  This
+# is slower, but much safer in terms of preserving the correct status.  To
+# avoid namespace pollution, all functions and parameters declared by the
+# script begin with ZTST_.
 #
 # Options (without arguments) may precede the test file argument; these
 # are interpreted as shell options to set.  -x is probably the most useful.
@@ -86,8 +87,10 @@ setopt localloops
 # Options set in main script
 ZTST_mainopts=(${(kv)options})
 
-ZTST_testname=$1
+# The test file
 ZTST_testfile=$1:a
+# The test name to use in error/log messages
+ZTST_testname=${2:-$1}
 
 # The shell's standard output
 exec {ZTST_fd}>&1

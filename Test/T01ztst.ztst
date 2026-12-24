@@ -1148,6 +1148,19 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >BAD LINE
 >${FAIL}FN: test failed.${f}
 
+# Test file names
+
+  mkdir dir
+  dedent-text-to-file dir/test-file.ztst '
+    BAD LINE
+  '
+  ztst dir/test-file.ztst test-name
+1q:messages use test name instead of test file
+>test-name: starting.
+>Test test-name failed: found bad line:
+>BAD LINE
+>${FAIL}test-name: test failed.${f}
+
 # Regression tests
 
   ztst-text FN '
