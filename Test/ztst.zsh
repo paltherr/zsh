@@ -99,8 +99,9 @@ ZTST_testfailed() {
     print -r "Was testing: $ZTST_message"
   fi
   [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_failcolor}"
-  print -r "$ZTST_testname: test failed."
+  print -rn "$ZTST_testname: test failed."
   [[ -n $ZTST_failcolor ]] && print -rnP %f
+  print
   if [[ -n $ZTST_failmsg ]]; then
     print -r "The following may (or may not) help identifying the cause:
 $ZTST_failmsg"
@@ -118,8 +119,9 @@ ZTST_testxpassed() {
     print -r "Was testing: $ZTST_message"
   fi
   [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_failcolor}"
-  print -r "$ZTST_testname: test XPassed."
+  print -rn "$ZTST_testname: test XPassed."
   [[ -n $ZTST_failcolor ]] && print -rnP %f
+  print
   if [[ -n $ZTST_failmsg ]]; then
     print -r "The following may (or may not) help identifying the cause:
 $ZTST_failmsg"

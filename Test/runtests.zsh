@@ -51,8 +51,9 @@ get-cpu-count() 3>&2 &>/dev/null {
   }
   if [[ $REPLY != <1-> ]]; then
     [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_warncolor}"
-    print "Failed to determine CPU count; defaulting to $(( REPLY=2 ))"
+    print -n "Failed to determine CPU count; defaulting to $(( REPLY=2 ))"
     [[ -n $ZTST_failcolor ]] && print -rnP %f
+    print
   fi 1>&3
 }
 
@@ -61,8 +62,9 @@ run-test() {
   local -i result=$?
   (( result > 128 )) && {
     [[ -n $ZTST_failcolor ]] && print -rnP "%F{$ZTST_failcolor}"
-    print -r - "$test: test failed: SIG$signals[result - 127]."
+    print -rn - "$test: test failed: SIG$signals[result - 127]."
     [[ -n $ZTST_failcolor ]] && print -rnP %f
+    print
   }
   return result
 }
@@ -240,7 +242,8 @@ print -rl - '' "failing test script${${${#failing}:#1}:+s}:" ${(@)failing/#/  }
 print -rl - '' "skipped test script${${${#skipped}:#1}:+s}:" ${(@)skipped/#/  }
 (( ZTST_show_passing && $#passing )) &&
 print -rl - '' "passing test script${${${#passing}:#1}:+s}:" ${(@)passing/#/  }
-print -rl - $rule
+print -rn - $rule
 (( $#col )) && print -rnP - %f
+print
 
 return $(( $#failing ? 1 : 0 ))

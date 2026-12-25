@@ -36,12 +36,6 @@
     ztst "$1"
   }
 
-  nl() {
-    local result=$?
-    print
-    return result
-  }
-
 %test
 
 # Passing tests
@@ -116,14 +110,12 @@
       false
     0:test
   '
-  nl
 1q:failing test fails
 >FN: starting.
 >Test FN failed: bad status 1, expected 0 from:
 >  false
 >Was testing: test
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ZTST_continue=0 \
   ztst-text FN '
@@ -137,7 +129,6 @@
       echo test3 >&$ZTST_fd
     0:test3
   '
-  nl
 1q:testing stops after first failing test if ZTST_continue is unset or zero
 >FN: starting.
 >test1
@@ -145,8 +136,7 @@
 >Test FN failed: bad status 0, expected 1 from:
 >  echo test2 >&\$ZTST_fd
 >Was testing: test2
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ZTST_continue=1 \
   ztst-text FN '
@@ -160,25 +150,23 @@
       echo test3 >&$ZTST_fd
     1:test3
   '
-  nl
 1q:testing doesn't stop after failing test if ZTST_continue is non-zero
 >FN: starting.
 >test1
 >Test FN failed: bad status 0, expected 1 from:
 >  echo test1 >&\$ZTST_fd
 >Was testing: test1
->${FAIL}FN: test failed.
->${f}test2
+>${FAIL}FN: test failed.${f}
+>test2
 >Test FN failed: bad status 0, expected 1 from:
 >  echo test2 >&\$ZTST_fd
 >Was testing: test2
->${FAIL}FN: test failed.
->${f}test3
+>${FAIL}FN: test failed.${f}
+>test3
 >Test FN failed: bad status 0, expected 1 from:
 >  echo test3 >&\$ZTST_fd
 >Was testing: test3
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %test
@@ -187,7 +175,6 @@
     >stdout
     ?stderr
   '
-  nl
 1q:failing test fails - mismatched status
 >FN: starting.
 >Test FN failed: bad status 42, expected 7 from:
@@ -195,8 +182,7 @@
 >Error output:
 >stderr
 >Was testing: test
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %test
@@ -205,7 +191,6 @@
     >stdout (mismatched)
     ?stderr
   '
-  nl
 1q:failing test fails - mismatched stdout
 >FN: starting.
 >${B}--- expected${b}
@@ -218,8 +203,7 @@
 >Error output:
 >stderr
 >Was testing: test
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %test
@@ -228,7 +212,6 @@
     >stdout
     ?stderr (mismatched)
   '
-  nl
 1q:failing test fails - mismatched stderr
 >FN: starting.
 >${B}--- expected${b}
@@ -239,8 +222,7 @@
 >Test FN failed: error output differs from expected as shown above for:
 >  echo stdout; echo stderr >&2; return 42
 >Was testing: test
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %test
@@ -249,7 +231,6 @@
     >stdout (mismatched)
     ?stderr (mismatched)
   '
-  nl
 1q:failing test fails - mismatched stdout & stderr
 >FN: starting.
 >${B}--- expected${b}
@@ -262,8 +243,7 @@
 >Error output:
 >stderr
 >Was testing: test
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %test
@@ -272,7 +252,6 @@
     >stdout (mismatched)
     ?stderr
   '
-  nl
 1q:failing test fails - mismatched status & stdout
 >FN: starting.
 >Test FN failed: bad status 42, expected 7 from:
@@ -280,8 +259,7 @@
 >Error output:
 >stderr
 >Was testing: test
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %test
@@ -290,7 +268,6 @@
     >stdout
     ?stderr (mismatched)
   '
-  nl
 1q:failing test fails - mismatched status & stderr
 >FN: starting.
 >Test FN failed: bad status 42, expected 7 from:
@@ -298,8 +275,7 @@
 >Error output:
 >stderr
 >Was testing: test
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %test
@@ -308,7 +284,6 @@
     >stdout (mismatched)
     ?stderr (mismatched)
   '
-  nl
 1q:failing test fails - mismatched status & stdout & stderr
 >FN: starting.
 >Test FN failed: bad status 42, expected 7 from:
@@ -316,8 +291,7 @@
 >Error output:
 >stderr
 >Was testing: test
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
 # Failing expected to fail tests
 
@@ -369,13 +343,11 @@
     >stdout
     ?stderr
   '
-  nl
 1q:passing expected to fail test fails
 >FN: starting.
 >Test FN was expected to fail, but passed.
 >Was testing: test
->${FAIL}FN: test XPassed.
->${f}
+>${FAIL}FN: test XPassed.${f}
 
   ztst-text FN '
     %test
@@ -384,13 +356,11 @@
     >stdout
     ?stderr
   '
-  nl
 1q:expected to fail tests may ignore the actual status
 >FN: starting.
 >Test FN was expected to fail, but passed.
 >Was testing: test
->${FAIL}FN: test XPassed.
->${f}
+>${FAIL}FN: test XPassed.${f}
 
   ztst-text FN '
     %test
@@ -399,13 +369,11 @@
     >stdout (mismtached & ignored)
     ?stderr
   '
-  nl
 1q:expected to fail tests may ignore the actual stdout
 >FN: starting.
 >Test FN was expected to fail, but passed.
 >Was testing: test
->${FAIL}FN: test XPassed.
->${f}
+>${FAIL}FN: test XPassed.${f}
 
   ztst-text FN '
     %test
@@ -414,13 +382,11 @@
     >stdout
     ?stderr (mismtached & ignored)
   '
-  nl
 1q:expected to fail tests may ignore the actual stderr
 >FN: starting.
 >Test FN was expected to fail, but passed.
 >Was testing: test
->${FAIL}FN: test XPassed.
->${f}
+>${FAIL}FN: test XPassed.${f}
 
   ztst-text FN '
     %test
@@ -429,13 +395,11 @@
     >stdout (mismtached & ignored)
     ?stderr (mismtached & ignored)
   '
-  nl
 1q:expected to fail tests may ignore the actual status & stdout & stderr
 >FN: starting.
 >Test FN was expected to fail, but passed.
 >Was testing: test
->${FAIL}FN: test XPassed.
->${f}
+>${FAIL}FN: test XPassed.${f}
 
 # Control flow statements
 
@@ -465,7 +429,6 @@ F:BUG:The break statement should be caught and the second test should run.
       echo test2 >&$ZTST_fd
     0:test2
   '
-  nl
 1q:out of loop continue statements are caught
 F:BUG:The continue statement should be caught and the second test should run.
 >FN: starting.
@@ -473,8 +436,7 @@ F:BUG:The continue statement should be caught and the second test should run.
 >Test FN failed: bad line found before or after section:
 >  echo test2 >&\$ZTST_fd
 >Was testing: test1
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %test
@@ -564,16 +526,16 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >Test FN failed: bad status 0, expected 1 from:
 >  echo test3 >&\$ZTST_fd
 >Was testing: test3
->${FAIL}FN: test failed.
->${f}The following may (or may not) help identifying the cause:
+>${FAIL}FN: test failed.${f}
+>The following may (or may not) help identifying the cause:
 >  Message 31
 >  Message 32
 >  Message 33
 >test4
 >Test FN was expected to fail, but passed.
 >Was testing: test4
->${FAIL}FN: test XPassed.
->${f}The following may (or may not) help identifying the cause:
+>${FAIL}FN: test XPassed.${f}
+>The following may (or may not) help identifying the cause:
 >  Message 41
 >  Message 42
 >  Message 43
@@ -630,8 +592,8 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >FN: starting.
 >Test FN failed: non-zero status from preparation code:
 >  false
->${FAIL}FN: test failed.
->${f}clean
+>${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %test
@@ -645,8 +607,8 @@ F:a subshell, which is not always exactly the same as running at the top-level.
 >Test FN failed: bad status 1, expected 0 from:
 >  false
 >Was testing: test
->${FAIL}FN: test failed.
->${f}clean
+>${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %test
@@ -695,8 +657,8 @@ F:BUG:This should either ignore the non-zero status or consider the test file as
 >Test FN failed: non-zero status from preparation code:
 >  ZTST_unimplemented="feature not available"
 >  false
->${FAIL}FN: test failed.
->${f}FN: skipped (feature not available)
+>${FAIL}FN: test failed.${f}
+>FN: skipped (feature not available)
 
   ZTST_continue=1 \
   ztst-text FN '
@@ -720,8 +682,8 @@ F:BUG:setting ZTST_unimplemented in a test should be an error and should not ski
 >  echo test1 >&\$ZTST_fd
 >  false
 >Was testing: test1
->${FAIL}FN: test failed.
->${f}test2
+>${FAIL}FN: test failed.${f}
+>test2
 >FN: skipped (feature not available)
 
   ztst-text FN '
@@ -800,8 +762,8 @@ F:BUG:setting ZTST_unimplemented in section "clean" should not skip anything.
 >Test FN failed: non-zero status from preparation code:
 >  ZTST_skip="feature not available"
 >  false
->${FAIL}FN: test failed.
->${f}clean
+>${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %test
@@ -839,21 +801,19 @@ F:BUG:setting ZTST_unimplemented in section "clean" should not skip anything.
     %bad4
       echo bad4 >&$ZTST_fd
   '
-  nl
 1q:bad sections
 >FN: starting.
 >Test FN failed: bad section name: bad1
->${FAIL}FN: test failed.
->${f}prep
+>${FAIL}FN: test failed.${f}
+>prep
 >Test FN failed: bad section name: bad2
->${FAIL}FN: test failed.
->${f}test
+>${FAIL}FN: test failed.${f}
+>test
 >Test FN failed: bad section name: bad3
->${FAIL}FN: test failed.
->${f}clean
+>${FAIL}FN: test failed.${f}
+>clean
 >Test FN failed: bad section name: bad4
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
 # Misplaced sections
 
@@ -866,13 +826,11 @@ F:BUG:setting ZTST_unimplemented in section "clean" should not skip anything.
     %clean
       echo clean >&$ZTST_fd
   '
-  nl
 1q:misplaced "prep" section
 >FN: starting.
 >test
 >Test FN failed: \`prep' section must come first
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %clean
@@ -887,8 +845,8 @@ F:BUG:setting ZTST_unimplemented in section "clean" should not skip anything.
 F:BUG:The "prep" and "test" sections should not be run.
 >FN: starting.
 >Test FN failed: bad use of \`clean' section
->${FAIL}FN: test failed.
->${f}prep
+>${FAIL}FN: test failed.${f}
+>prep
 >test
 
 # Duplicate sections
@@ -904,13 +862,11 @@ F:BUG:The "prep" and "test" sections should not be run.
     %clean
       echo clean >&$ZTST_fd
   '
-  nl
 1q:duplicate "prep" section
 >FN: starting.
 >prep1
 >Test FN failed: \`prep' section must come first
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %prep
@@ -924,14 +880,12 @@ F:BUG:The "prep" and "test" sections should not be run.
     %clean
       echo clean >&$ZTST_fd
   '
-  nl
 1q:duplicate "test" section
 >FN: starting.
 >prep
 >test1
 >Test FN failed: bad placement of \`test' section
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %prep
@@ -944,15 +898,13 @@ F:BUG:The "prep" and "test" sections should not be run.
     %clean
       echo clean2 >&$ZTST_fd
   '
-  nl
 1q:duplicate "clean" section
 >FN: starting.
 >prep
 >test
 >clean1
 >Test FN failed: bad use of \`clean' section
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
 # Bad lines
 
@@ -966,14 +918,12 @@ F:BUG:The "prep" and "test" sections should not be run.
     %clean
       echo clean >&$ZTST_fd
   '
-  nl
 1q:bad line in "prep" section (before code chunk)
 F:BUG:The displayed line should be the bad one.
 >FN: starting.
 >Test FN failed: bad line found before or after section:
 >  echo prep >&\$ZTST_fd
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %prep
@@ -1012,8 +962,8 @@ F:BUG:The bad line should trigger an error.
 >test1
 >Test FN failed: bad line in test block:
 >BAD LINE
->${FAIL}FN: test failed.
->${f}clean
+>${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %test
@@ -1035,8 +985,8 @@ F:BUG:The bad line should trigger an error.
 >Test FN failed: bad line in test block:
 >BAD LINE
 >Was testing: test2
->${FAIL}FN: test failed.
->${f}clean
+>${FAIL}FN: test failed.${f}
+>clean
 
   ztst-text FN '
     %test
@@ -1046,15 +996,13 @@ F:BUG:The bad line should trigger an error.
     BAD LINE
       echo clean >&$ZTST_fd
   '
-  nl
 1q:bad line in "clean" section (before code chunk)
 F:BUG:The displayed line should be the bad one.
 >FN: starting.
 >test
 >Test FN failed: bad line found before or after section:
 >  echo clean >&\$ZTST_fd
->${FAIL}FN: test failed.
->${f}
+>${FAIL}FN: test failed.${f}
 
   ztst-text FN '
     %test
@@ -1085,8 +1033,8 @@ F:BUG:The test's F: message should not be deisplayed after the bad section name 
 >FN: starting.
 >test
 >Test FN failed: bad section name: bad
->${FAIL}FN: test failed.
->${f}The following may (or may not) help identifying the cause:
+>${FAIL}FN: test failed.${f}
+>The following may (or may not) help identifying the cause:
 >  message
 
   ZTST_continue=0 \
@@ -1103,13 +1051,13 @@ F:BUG:The test's name and F: message should not be deisplayed after the bad sect
 >test
 >Test FN was expected to fail, but passed.
 >Was testing: test
->${FAIL}FN: test XPassed.
->${f}The following may (or may not) help identifying the cause:
+>${FAIL}FN: test XPassed.${f}
+>The following may (or may not) help identifying the cause:
 >  message
 >Test FN failed: bad section name: bad
 >Was testing: test
->${FAIL}FN: test failed.
->${f}The following may (or may not) help identifying the cause:
+>${FAIL}FN: test failed.${f}
+>The following may (or may not) help identifying the cause:
 >  message
 
   ZTST_continue=0 \
@@ -1127,11 +1075,11 @@ F:BUG:The test's name and F: message should not be deisplayed after the bad sect
 >Test FN failed: bad status 0, expected 1 from:
 >  echo test >&\$ZTST_fd
 >Was testing: test
->${FAIL}FN: test failed.
->${f}The following may (or may not) help identifying the cause:
+>${FAIL}FN: test failed.${f}
+>The following may (or may not) help identifying the cause:
 >  message
 >Test FN failed: bad section name: bad
 >Was testing: test
->${FAIL}FN: test failed.
->${f}The following may (or may not) help identifying the cause:
+>${FAIL}FN: test failed.${f}
+>The following may (or may not) help identifying the cause:
 >  message

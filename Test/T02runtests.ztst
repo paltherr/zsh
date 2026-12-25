@@ -47,8 +47,8 @@
     Test fail.ztst failed: bad status 1, expected 0 from:
       false
     Was testing: test
-    '${FAIL}'fail.ztst: test failed.
-    '${f}'
+    '${FAIL}'fail.ztst: test failed.'${f}'
+    \
   '}
 
   # Runs "runtests.zsh" against the specified files.
@@ -67,9 +67,6 @@
     ZTST_log=0 \
     ZTST_testlist=${(F)@} \
       $ZTST_zsh +Z -f $ZTST_srcroot/Test/runtests.zsh
-    local result=$?
-    print
-    return result
   }
 
   # Runs "runtests.zsh" against a single file with the provided name and
@@ -89,8 +86,7 @@
 0q:no tests
 >${WARN}************************************************
 >0 successful test scripts, 0 failures, 0 skipped
->************************************************
->${f}
+>************************************************${f}
 
   runtests-files pass.ztst pass.ztst
 0q:passing tests
@@ -102,8 +98,7 @@
 >passing test scripts:
 >  pass.ztst
 >  pass.ztst
->************************************************
->${f}
+>************************************************${f}
 
   runtests-files skip.ztst skip.ztst
 0q:skipped tests
@@ -115,8 +110,7 @@
 >skipped test scripts:
 >  skip.ztst
 >  skip.ztst
->************************************************
->${f}
+>************************************************${f}
 
   runtests-files fail.ztst fail.ztst
 1q:failing tests
@@ -128,8 +122,7 @@
 >failing test scripts:
 >  fail.ztst
 >  fail.ztst
->************************************************
->${f}
+>************************************************${f}
 
   runtests-files pass.ztst skip.ztst
 0q:passing & skipped tests
@@ -143,8 +136,7 @@
 >
 >passing test script:
 >  pass.ztst
->***********************************************
->${f}
+>***********************************************${f}
 
   runtests-files pass.ztst fail.ztst
 1q:passing & failing tests
@@ -158,8 +150,7 @@
 >
 >passing test script:
 >  pass.ztst
->**********************************************
->${f}
+>**********************************************${f}
 
   runtests-files pass.ztst skip.ztst fail.ztst
 1q:passing & skipped & failing tests
@@ -177,8 +168,7 @@
 >
 >passing test script:
 >  pass.ztst
->**********************************************
->${f}
+>**********************************************${f}
 
 # Signal interruptions
 
@@ -189,12 +179,11 @@
   '
 1q:interrupted test
 >interrupted.ztst: starting.
->${FAIL}interrupted.ztst: test failed: SIGSEGV.
->${f}
+>${FAIL}interrupted.ztst: test failed: SIGSEGV.${f}
+>
 >${FAIL}***********************************************
 >0 successful test scripts, 1 failure, 0 skipped
 >
 >failing test script:
 >  interrupted.ztst
->***********************************************
->${f}
+>***********************************************${f}
