@@ -1,0 +1,200 @@
+# Tests for the "runtests.zsh" script
+
+%prep
+
+  # Custom colors used in runs of "runtests.zsh"
+  failcolor=blue
+  warncolor=cyan
+  passcolor=magenta
+
+  # Formatting sequences for expected outputs (use the "q" test flag)
+  print -v FAIL -rnP "%F{$failcolor}"
+  print -v WARN -rnP "%F{$warncolor}"
+  print -v PASS -rnP "%F{$passcolor}"
+  print -v f    -rnP "%f"
+
+  source $ZTST_srcroot/Test/utils.zsh
+
+  # A passing test script
+  dedent-text-to-file pass.ztst '
+    %test
+  '
+  PASS_STDOUT=${| dedent-text '
+    pass.ztst: starting.
+    pass.ztst: all tests successful.
+    \
+  '}
+
+  # A skipped test script
+  dedent-text-to-file skip.ztst '
+    %prep
+      ZTST_unimplemented="feature not available"
+  '
+  SKIP_STDOUT=${| dedent-text '
+    skip.ztst: starting.
+    skip.ztst: skipped (feature not available)
+    \
+  '}
+
+  # A failing test script
+  dedent-text-to-file fail.ztst '
+    %test
+      false
+    0:test
+  '
+  FAIL_STDOUT=${| dedent-text '
+    fail.ztst: starting.
+    Test fail.ztst failed: bad status 1, expected 0 from:
+      false
+    Was testing: test
+    '${FAIL}'fail.ztst: test failed.
+    '${f}'
+  '}
+
+  # Runs "runtests.zsh" against the specified files.
+  #
+  # $0 [<file-name>...]
+  runtests-files() {
+    ZTST_exe=$ZTST_zsh \
+    ZTST_srcdir=$ZTST_srcroot/Test \
+    ZTST_failcolor=$failcolor \
+    ZTST_warncolor=$warncolor \
+    ZTST_passcolor=$passcolor \
+    ZTST_hide_failing=0 \
+    ZTST_show_skipped=1 \
+    ZTST_show_passing=1 \
+    ZTST_jobs=0 \
+    ZTST_log=0 \
+    ZTST_testlist=${(F)@} \
+      $ZTST_zsh +Z -f $ZTST_srcroot/Test/runtests.zsh
+    local result=$?
+    print
+    return result
+  }
+
+  # Runs "runtests.zsh" against a single file with the provided name and
+  # content.
+  #
+  # $0 <file-name> <file-content>
+  runtests-text() {
+    dedent-text-to-file "$1" "$2"
+    runtests-files "$1"
+  }
+
+%test
+
+# Passing, skipped, and failing test combinations
+
+  runtests-files
+0q:no tests
+>${WARN}************************************************
+>0 successful test scripts, 0 failures, 0 skipped
+>************************************************
+>${f}
+
+  runtests-files pass.ztst pass.ztst
+0q:passing tests
+>$PASS_STDOUT
+>$PASS_STDOUT
+>${PASS}************************************************
+>2 successful test scripts, 0 failures, 0 skipped
+>
+>passing test scripts:
+>  pass.ztst
+>  pass.ztst
+>************************************************
+>${f}
+
+  runtests-files skip.ztst skip.ztst
+0q:skipped tests
+>$SKIP_STDOUT
+>$SKIP_STDOUT
+>${WARN}************************************************
+>0 successful test scripts, 0 failures, 2 skipped
+>
+>skipped test scripts:
+>  skip.ztst
+>  skip.ztst
+>************************************************
+>${f}
+
+  runtests-files fail.ztst fail.ztst
+1q:failing tests
+>$FAIL_STDOUT
+>$FAIL_STDOUT
+>${FAIL}************************************************
+>0 successful test scripts, 2 failures, 0 skipped
+>
+>failing test scripts:
+>  fail.ztst
+>  fail.ztst
+>************************************************
+>${f}
+
+  runtests-files pass.ztst skip.ztst
+0q:passing & skipped tests
+>$PASS_STDOUT
+>$SKIP_STDOUT
+>${PASS}***********************************************
+>1 successful test script, 0 failures, 1 skipped
+>
+>skipped test script:
+>  skip.ztst
+>
+>passing test script:
+>  pass.ztst
+>***********************************************
+>${f}
+
+  runtests-files pass.ztst fail.ztst
+1q:passing & failing tests
+>$PASS_STDOUT
+>$FAIL_STDOUT
+>${FAIL}**********************************************
+>1 successful test script, 1 failure, 0 skipped
+>
+>failing test script:
+>  fail.ztst
+>
+>passing test script:
+>  pass.ztst
+>**********************************************
+>${f}
+
+  runtests-files pass.ztst skip.ztst fail.ztst
+1q:passing & skipped & failing tests
+>$PASS_STDOUT
+>$SKIP_STDOUT
+>$FAIL_STDOUT
+>${FAIL}**********************************************
+>1 successful test script, 1 failure, 1 skipped
+>
+>failing test script:
+>  fail.ztst
+>
+>skipped test script:
+>  skip.ztst
+>
+>passing test script:
+>  pass.ztst
+>**********************************************
+>${f}
+
+# Signal interruptions
+
+  runtests-text interrupted.ztst '
+    %test
+      kill -SEGV $$
+    0:test
+  '
+1q:interrupted test
+>interrupted.ztst: starting.
+>${FAIL}interrupted.ztst: test failed: SIGSEGV.
+>${f}
+>${FAIL}***********************************************
+>0 successful test scripts, 1 failure, 0 skipped
+>
+>failing test script:
+>  interrupted.ztst
+>***********************************************
+>${f}
