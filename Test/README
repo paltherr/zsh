@@ -8,6 +8,7 @@ scripts names:
  E: options
  K: features adopted from ksh
  P: privileged (needs super-user privileges)
+ T: test infrastructure
  V: modules
  W: builtin interactive commands and constructs
  X: line editing

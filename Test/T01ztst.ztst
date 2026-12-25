@@ -1,0 +1,1137 @@
+# Tests for the "ztst.zsh" script
+
+%prep
+
+  setopt extendedglob
+
+  # Custom "fail" color used in runs of "ztst.zsh"
+  failcolor=blue
+
+  # Formatting sequences for expected outputs (use the "q" test flag)
+  print -v FAIL -rnP "%F{$failcolor}"
+  print -v B    -rnP "%B"
+  print -v b    -rnP "%b"
+  print -v Fr   -rnP "%F{red}"
+  print -v Fg   -rnP "%F{green}"
+  print -v Fc   -rnP "%F{cyan}"
+  print -v f    -rnP "%f"
+
+  source $ZTST_srcroot/Test/utils.zsh
+
+  # Runs "ztst.zsh" with the provided arguments.
+  #
+  # $0 [<option>...] <file-name>
+  ztst() {
+    ZTST_exe=$ZTST_zsh \
+    ZTST_srcdir=$ZTST_srcroot/Test \
+    ZTST_failcolor=$failcolor \
+      $ZTST_zsh +Z -f $ZTST_srcroot/Test/ztst.zsh "$@"
+  }
+
+  # Runs "ztst.zsh" against a file with the provided name and content.
+  #
+  # $0 <file-name> <file-content>
+  ztst-text() {
+    dedent-text-to-file "$1" "$2"
+    ztst "$1"
+  }
+
+  nl() {
+    local result=$?
+    print
+    return result
+  }
+
+%test
+
+# Passing tests
+
+  ztst-text FN '
+    %test
+      true
+    0:test
+  '
+0q:passing test passes
+>FN: starting.
+>FN: all tests successful.
+
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd
+    0:test1
+    \
+      echo test2 >&$ZTST_fd
+    0:test2
+    \
+      echo test3 >&$ZTST_fd
+    0:test3
+  '
+0q:all tests are executed
+>FN: starting.
+>test1
+>test2
+>test3
+>FN: all tests successful.
+
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd; echo stdout; echo stderr >&2; return 42
+    42:test1
+    >stdout
+    ?stderr
+    \
+      echo test2 >&$ZTST_fd; echo stdout; echo stderr >&2; return 42
+    -:test2 - ignored status
+    >stdout
+    ?stderr
+    \
+      echo test3 >&$ZTST_fd; echo stdout; echo stderr >&2; return 42
+    42d:test3 - ignored stdout
+    >stdout (ignored)
+    ?stderr
+    \
+      echo test4 >&$ZTST_fd; echo stdout; echo stderr >&2; return 42
+    42D:test4 - ignored stderr
+    >stdout
+    ?stderr (ignored)
+    \
+      echo test5 >&$ZTST_fd; echo stdout; echo stderr >&2; return 42
+    -dD:test5 - ignored status & stdout & stderr
+    >stdout (ignored)
+    ?stderr (ignored)
+  '
+0q:tests may selectively ignore the actual status, stdout, and/or stderr
+>FN: starting.
+>test1
+>test2
+>test3
+>test4
+>test5
+>FN: all tests successful.
+
+# Failing tests
+
+  ztst-text FN '
+    %test
+      false
+    0:test
+  '
+  nl
+1q:failing test fails
+>FN: starting.
+>Test FN failed: bad status 1, expected 0 from:
+>  false
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}
+
+  ZTST_continue=0 \
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd
+    0:test1
+    \
+      echo test2 >&$ZTST_fd
+    1:test2
+    \
+      echo test3 >&$ZTST_fd
+    0:test3
+  '
+  nl
+1q:testing stops after first failing test if ZTST_continue is unset or zero
+>FN: starting.
+>test1
+>test2
+>Test FN failed: bad status 0, expected 1 from:
+>  echo test2 >&\$ZTST_fd
+>Was testing: test2
+>${FAIL}FN: test failed.
+>${f}
+
+  ZTST_continue=1 \
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd
+    1:test1
+    \
+      echo test2 >&$ZTST_fd
+    1:test2
+    \
+      echo test3 >&$ZTST_fd
+    1:test3
+  '
+  nl
+1q:testing doesn't stop after failing test if ZTST_continue is non-zero
+>FN: starting.
+>test1
+>Test FN failed: bad status 0, expected 1 from:
+>  echo test1 >&\$ZTST_fd
+>Was testing: test1
+>${FAIL}FN: test failed.
+>${f}test2
+>Test FN failed: bad status 0, expected 1 from:
+>  echo test2 >&\$ZTST_fd
+>Was testing: test2
+>${FAIL}FN: test failed.
+>${f}test3
+>Test FN failed: bad status 0, expected 1 from:
+>  echo test3 >&\$ZTST_fd
+>Was testing: test3
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    7:test
+    >stdout
+    ?stderr
+  '
+  nl
+1q:failing test fails - mismatched status
+>FN: starting.
+>Test FN failed: bad status 42, expected 7 from:
+>  echo stdout; echo stderr >&2; return 42
+>Error output:
+>stderr
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    42:test
+    >stdout (mismatched)
+    ?stderr
+  '
+  nl
+1q:failing test fails - mismatched stdout
+>FN: starting.
+>${B}--- expected${b}
+>${B}+++ actual${b}
+>${Fc}@@ -1 +1 @@${f}
+>${Fr}-stdout (mismatched)${f}
+>${Fg}+stdout${f}
+>Test FN failed: output differs from expected as shown above for:
+>  echo stdout; echo stderr >&2; return 42
+>Error output:
+>stderr
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    42:test
+    >stdout
+    ?stderr (mismatched)
+  '
+  nl
+1q:failing test fails - mismatched stderr
+>FN: starting.
+>${B}--- expected${b}
+>${B}+++ actual${b}
+>${Fc}@@ -1 +1 @@${f}
+>${Fr}-stderr (mismatched)${f}
+>${Fg}+stderr${f}
+>Test FN failed: error output differs from expected as shown above for:
+>  echo stdout; echo stderr >&2; return 42
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    42:test
+    >stdout (mismatched)
+    ?stderr (mismatched)
+  '
+  nl
+1q:failing test fails - mismatched stdout & stderr
+>FN: starting.
+>${B}--- expected${b}
+>${B}+++ actual${b}
+>${Fc}@@ -1 +1 @@${f}
+>${Fr}-stdout (mismatched)${f}
+>${Fg}+stdout${f}
+>Test FN failed: output differs from expected as shown above for:
+>  echo stdout; echo stderr >&2; return 42
+>Error output:
+>stderr
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    7:test
+    >stdout (mismatched)
+    ?stderr
+  '
+  nl
+1q:failing test fails - mismatched status & stdout
+>FN: starting.
+>Test FN failed: bad status 42, expected 7 from:
+>  echo stdout; echo stderr >&2; return 42
+>Error output:
+>stderr
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    7:test
+    >stdout
+    ?stderr (mismatched)
+  '
+  nl
+1q:failing test fails - mismatched status & stderr
+>FN: starting.
+>Test FN failed: bad status 42, expected 7 from:
+>  echo stdout; echo stderr >&2; return 42
+>Error output:
+>stderr
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    7:test
+    >stdout (mismatched)
+    ?stderr (mismatched)
+  '
+  nl
+1q:failing test fails - mismatched status & stdout & stderr
+>FN: starting.
+>Test FN failed: bad status 42, expected 7 from:
+>  echo stdout; echo stderr >&2; return 42
+>Error output:
+>stderr
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}
+
+# Failing expected to fail tests
+
+  ztst-text FN '
+    %test
+      true
+    1f:test
+  '
+0q:failing expected to fail test passes
+>FN: starting.
+>FN: all tests successful.
+
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd; echo stdout; echo stderr >&2; return 42
+    1f:test1 - mismatched status
+    >stdout
+    ?stderr
+    \
+      echo test2 >&$ZTST_fd; echo stdout; echo stderr >&2; return 42
+    42f:test2 - mismatched stdout
+    >stdout (mismatched)
+    ?stderr
+    \
+      echo test3 >&$ZTST_fd; echo stdout; echo stderr >&2; return 42
+    42f:test3 - mismatched stderr
+    >stdout
+    ?stderr (mismatched)
+    \
+      echo test4 >&$ZTST_fd; echo stdout; echo stderr >&2; return 42
+    1f:test4 - mismatched status & stdout & stderr
+    >stdout (mismatched)
+    ?stderr (mismatched)
+  '
+0q:expected to fail test may fail because of status, stdout, and/or stderr
+>FN: starting.
+>test1
+>test2
+>test3
+>test4
+>FN: all tests successful.
+
+# Passing expected to fail tests
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    42f:test
+    >stdout
+    ?stderr
+  '
+  nl
+1q:passing expected to fail test fails
+>FN: starting.
+>Test FN was expected to fail, but passed.
+>Was testing: test
+>${FAIL}FN: test XPassed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    -f:test
+    >stdout
+    ?stderr
+  '
+  nl
+1q:expected to fail tests may ignore the actual status
+>FN: starting.
+>Test FN was expected to fail, but passed.
+>Was testing: test
+>${FAIL}FN: test XPassed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    42fd:test
+    >stdout (mismtached & ignored)
+    ?stderr
+  '
+  nl
+1q:expected to fail tests may ignore the actual stdout
+>FN: starting.
+>Test FN was expected to fail, but passed.
+>Was testing: test
+>${FAIL}FN: test XPassed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    42fD:test
+    >stdout
+    ?stderr (mismtached & ignored)
+  '
+  nl
+1q:expected to fail tests may ignore the actual stderr
+>FN: starting.
+>Test FN was expected to fail, but passed.
+>Was testing: test
+>${FAIL}FN: test XPassed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo stdout; echo stderr >&2; return 42
+    -fdD:test
+    >stdout (mismtached & ignored)
+    ?stderr (mismtached & ignored)
+  '
+  nl
+1q:expected to fail tests may ignore the actual status & stdout & stderr
+>FN: starting.
+>Test FN was expected to fail, but passed.
+>Was testing: test
+>${FAIL}FN: test XPassed.
+>${f}
+
+# Control flow statements
+
+  ZTST_continue=1 \
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd
+      break 99
+    0:test1
+    \
+      echo test2 >&$ZTST_fd
+    0:test2
+  '
+0q:out of loop break statements are caught
+F:BUG:The break statement should be caught and the second test should run.
+>FN: starting.
+>test1
+>FN: all tests successful.
+
+  ZTST_continue=1 \
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd
+      continue 99
+    0:test1
+    \
+      echo test2 >&$ZTST_fd
+    0:test2
+  '
+  nl
+1q:out of loop continue statements are caught
+F:BUG:The continue statement should be caught and the second test should run.
+>FN: starting.
+>test1
+>Test FN failed: bad line found before or after section:
+>  echo test2 >&\$ZTST_fd
+>Was testing: test1
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd
+      return 99
+    99:test1
+    \
+      echo test2 >&$ZTST_fd
+    0:test2
+  '
+0q:out of function return statements are caught
+>FN: starting.
+>test1
+>test2
+>FN: all tests successful.
+
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd
+      exit 99
+    0:test1
+    \
+      echo test2 >&$ZTST_fd
+    0:test2
+  '
+99q:exit statements exit the "ztst.zsh" script
+F:Exit statements could be caught by running code chunks in subshells but doing
+F:so would be very expensive.  Furthermore, all test cases would then run inside
+F:a subshell, which is not always exactly the same as running at the top-level.
+>FN: starting.
+>test1
+
+# Signal interruptions
+
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd
+      kill -SEGV $$
+      echo test1 >&$ZTST_fd
+    0:test1
+    \
+      echo test2 >&$ZTST_fd
+    0:test2
+    %clean
+      echo clean1 >&$ZTST_fd
+  '
+139q:interrupted test
+>FN: starting.
+>test1
+
+# F: messages
+
+  ZTST_continue=1 \
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd
+    0:test1
+    F:Not displayed 1
+    \
+      echo test2 >&$ZTST_fd
+    1f:test2
+    F:Not displayed 2
+    \
+      echo test3 >&$ZTST_fd
+    1:test3
+    F:Message 31
+    >stdout
+    F:Message 32
+    >stderr
+    F:Message 33
+    \
+      echo test4 >&$ZTST_fd
+      echo stdout
+      echo stderr >&2
+    0f:test4
+    F:Message 41
+    >stdout
+    F:Message 42
+    ?stderr
+    F:Message 43
+  '
+1q:F: messages are displayed on failures
+>FN: starting.
+>test1
+>test2
+>test3
+>Test FN failed: bad status 0, expected 1 from:
+>  echo test3 >&\$ZTST_fd
+>Was testing: test3
+>${FAIL}FN: test failed.
+>${f}The following may (or may not) help identifying the cause:
+>  Message 31
+>  Message 32
+>  Message 33
+>test4
+>Test FN was expected to fail, but passed.
+>Was testing: test4
+>${FAIL}FN: test XPassed.
+>${f}The following may (or may not) help identifying the cause:
+>  Message 41
+>  Message 42
+>  Message 43
+
+# Sections and control flow
+
+  ztst-text FN '
+    %prep
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+0q:section "prep" runs before section "test" and section "clean" after it
+>FN: starting.
+>prep
+>test
+>clean
+>FN: all tests successful.
+
+  ztst-text FN '
+    %prep
+      echo prep1 >&$ZTST_fd
+    \
+      echo prep2 >&$ZTST_fd
+    %test
+    %clean
+      echo clean1 >&$ZTST_fd
+    \
+      echo clean2 >&$ZTST_fd
+  '
+0q:sections "prep" and "clean" may have multiple chunks
+>FN: starting.
+>prep1
+>prep2
+>clean1
+>clean2
+>FN: all tests successful.
+
+  ztst-text FN '
+    %prep
+      false
+    \
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+1q:non-zero status from "prep" chunk cancels remaining "prep" chunks and section "test"
+>FN: starting.
+>Test FN failed: non-zero status from preparation code:
+>  false
+>${FAIL}FN: test failed.
+>${f}clean
+
+  ztst-text FN '
+    %test
+      false
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+1q:failing test does NOT cancel section "clean"
+>FN: starting.
+>Test FN failed: bad status 1, expected 0 from:
+>  false
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}clean
+
+  ztst-text FN '
+    %test
+    %clean
+      false
+      \
+      echo clean >&$ZTST_fd
+  '
+0q:non-zero status from "clean" chunk does NOT cancels remaining "clean" chunks
+>FN: starting.
+>clean
+>FN: all tests successful.
+
+# ZTST_unimplemented
+
+  ztst-text FN '
+    %prep
+      ZTST_unimplemented="feature not available"
+    \
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+2q:setting ZTST_unimplemented in section "prep" skips everything else (zero status)
+>FN: starting.
+>FN: skipped (feature not available)
+
+  ztst-text FN '
+    %prep
+      ZTST_unimplemented="feature not available"
+      false
+    \
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+2q:setting ZTST_unimplemented in section "prep" skips everything else (non-zero status)
+F:BUG:This should either ignore the non-zero status or consider the test file as failed.
+>FN: starting.
+>Test FN failed: non-zero status from preparation code:
+>  ZTST_unimplemented="feature not available"
+>  false
+>${FAIL}FN: test failed.
+>${f}FN: skipped (feature not available)
+
+  ZTST_continue=1 \
+  ztst-text FN '
+    %test
+      ZTST_unimplemented="feature not available"
+      echo test1 >&$ZTST_fd
+      false
+    0:test1
+    \
+      echo test2 >&$ZTST_fd
+    0:test2
+    %clean
+      echo clean >&$ZTST_fd
+  '
+2q:setting ZTST_unimplemented in a test is an error and doesn't skip anything
+F:BUG:setting ZTST_unimplemented in a test should be an error and should not skip anything.
+>FN: starting.
+>test1
+>Test FN failed: bad status 1, expected 0 from:
+>  ZTST_unimplemented="feature not available"
+>  echo test1 >&\$ZTST_fd
+>  false
+>Was testing: test1
+>${FAIL}FN: test failed.
+>${f}test2
+>FN: skipped (feature not available)
+
+  ztst-text FN '
+    %test
+    %clean
+      ZTST_unimplemented="feature not available"
+      \
+      echo clean1 >&$ZTST_fd
+      \
+      ZTST_unimplemented="feature not available"
+      false
+      \
+      echo clean2 >&$ZTST_fd
+  '
+2q:setting ZTST_unimplemented in section "clean" has no effect
+F:BUG:setting ZTST_unimplemented in section "clean" should not skip anything.
+>FN: starting.
+>FN: skipped (feature not available)
+
+# ZTST_skip
+
+  ztst-text FN '
+    %test
+      ZTST_skip="feature not available"
+      echo test1 >&$ZTST_fd
+      echo stdout; echo stderr >&2; return 42
+    7:test1
+    >stdout
+    ?stderr
+    \
+      echo test2 >&$ZTST_fd
+    0:test2
+    %clean
+      echo clean >&$ZTST_fd
+  '
+0q:setting ZTST_skip in a test skips it, other tests and section "clean" still run
+>FN: starting.
+>test1
+>Test case skipped: feature not available
+>test2
+>clean
+>FN: all tests successful.
+
+  ztst-text FN '
+    %prep
+      ZTST_skip="feature not available"
+    \
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+0q:setting ZTST_skip in section "prep" has no effect (zero status)
+>FN: starting.
+>prep
+>test
+>clean
+>FN: all tests successful.
+
+  ztst-text FN '
+    %prep
+      ZTST_skip="feature not available"
+      false
+    \
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+1q:setting ZTST_skip in section "prep" has no effect (non-zero status)
+>FN: starting.
+>Test FN failed: non-zero status from preparation code:
+>  ZTST_skip="feature not available"
+>  false
+>${FAIL}FN: test failed.
+>${f}clean
+
+  ztst-text FN '
+    %test
+    %clean
+      ZTST_skip="feature not available"
+      \
+      echo clean1 >&$ZTST_fd
+      \
+      ZTST_skip="feature not available"
+      false
+      \
+      echo clean2 >&$ZTST_fd
+  '
+0q:setting ZTST_skip in section "clean" has no effect
+>FN: starting.
+>clean1
+>clean2
+>FN: all tests successful.
+
+# Bad sections
+
+  ztst-text FN '
+    %bad1
+    %prep
+      echo prep >&$ZTST_fd
+    %bad2
+      echo bad2 >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %bad3
+      echo bad3 >&$ZTST_fd
+    %clean
+      echo clean >&$ZTST_fd
+    %bad4
+      echo bad4 >&$ZTST_fd
+  '
+  nl
+1q:bad sections
+>FN: starting.
+>Test FN failed: bad section name: bad1
+>${FAIL}FN: test failed.
+>${f}prep
+>Test FN failed: bad section name: bad2
+>${FAIL}FN: test failed.
+>${f}test
+>Test FN failed: bad section name: bad3
+>${FAIL}FN: test failed.
+>${f}clean
+>Test FN failed: bad section name: bad4
+>${FAIL}FN: test failed.
+>${f}
+
+# Misplaced sections
+
+  ztst-text FN '
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %prep
+      echo prep >&$ZTST_fd
+    %clean
+      echo clean >&$ZTST_fd
+  '
+  nl
+1q:misplaced "prep" section
+>FN: starting.
+>test
+>Test FN failed: \`prep' section must come first
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %clean
+      echo clean >&$ZTST_fd
+    %prep
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+  '
+1q:misplaced "clean" section
+F:BUG:The "prep" and "test" sections should not be run.
+>FN: starting.
+>Test FN failed: bad use of \`clean' section
+>${FAIL}FN: test failed.
+>${f}prep
+>test
+
+# Duplicate sections
+
+  ztst-text FN '
+    %prep
+      echo prep1 >&$ZTST_fd
+    %prep
+      echo prep2 >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+  nl
+1q:duplicate "prep" section
+>FN: starting.
+>prep1
+>Test FN failed: \`prep' section must come first
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %prep
+      echo prep >&$ZTST_fd
+    %test
+      echo test1 >&$ZTST_fd
+    0:test1
+    %test
+      echo test2 >&$ZTST_fd
+    0:test2
+    %clean
+      echo clean >&$ZTST_fd
+  '
+  nl
+1q:duplicate "test" section
+>FN: starting.
+>prep
+>test1
+>Test FN failed: bad placement of \`test' section
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %prep
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean1 >&$ZTST_fd
+    %clean
+      echo clean2 >&$ZTST_fd
+  '
+  nl
+1q:duplicate "clean" section
+>FN: starting.
+>prep
+>test
+>clean1
+>Test FN failed: bad use of \`clean' section
+>${FAIL}FN: test failed.
+>${f}
+
+# Bad lines
+
+  ztst-text FN '
+    %prep
+    BAD LINE
+      echo prep >&$ZTST_fd
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+  nl
+1q:bad line in "prep" section (before code chunk)
+F:BUG:The displayed line should be the bad one.
+>FN: starting.
+>Test FN failed: bad line found before or after section:
+>  echo prep >&\$ZTST_fd
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %prep
+      echo prep >&$ZTST_fd
+    BAD LINE
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+  '
+0q:bad line in "prep" section (after code chunk)
+F:BUG:The bad line should trigger an error.
+>FN: starting.
+>prep
+>test
+>clean
+>FN: all tests successful.
+
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd
+    0:test1
+    \
+    BAD LINE
+      echo test2 >&$ZTST_fd
+    0:test2
+    \
+      echo test3 >&$ZTST_fd
+    0:test3
+    %clean
+      echo clean >&$ZTST_fd
+  '
+1q:bad line in "test" section (before test)
+>FN: starting.
+>test1
+>Test FN failed: bad line in test block:
+>BAD LINE
+>${FAIL}FN: test failed.
+>${f}clean
+
+  ztst-text FN '
+    %test
+      echo test1 >&$ZTST_fd
+    0:test1
+    \
+      echo test2 >&$ZTST_fd
+    0:test2
+    BAD LINE
+    \
+      echo test3 >&$ZTST_fd
+    0:test3
+    %clean
+      echo clean >&$ZTST_fd
+  '
+1q:bad line in "test" section (after test)
+>FN: starting.
+>test1
+>Test FN failed: bad line in test block:
+>BAD LINE
+>Was testing: test2
+>${FAIL}FN: test failed.
+>${f}clean
+
+  ztst-text FN '
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+    BAD LINE
+      echo clean >&$ZTST_fd
+  '
+  nl
+1q:bad line in "clean" section (before code chunk)
+F:BUG:The displayed line should be the bad one.
+>FN: starting.
+>test
+>Test FN failed: bad line found before or after section:
+>  echo clean >&\$ZTST_fd
+>${FAIL}FN: test failed.
+>${f}
+
+  ztst-text FN '
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    %clean
+      echo clean >&$ZTST_fd
+    BAD LINE
+  '
+0q:bad line in "clean" section (after code chunk)
+F:BUG:The bad line should trigger an error.
+>FN: starting.
+>test
+>clean
+>FN: all tests successful.
+
+# Regression tests
+
+  ztst-text FN '
+    %test
+      echo test >&$ZTST_fd
+    0:test
+    F:message
+    %bad
+  '
+1q:test name and F: messages don't propagate into subsequent errors (passing test)
+F:BUG:The test's F: message should not be deisplayed after the bad section name error.
+>FN: starting.
+>test
+>Test FN failed: bad section name: bad
+>${FAIL}FN: test failed.
+>${f}The following may (or may not) help identifying the cause:
+>  message
+
+  ZTST_continue=0 \
+  ztst-text FN '
+    %test
+      echo test >&$ZTST_fd
+    0f:test
+    F:message
+    %bad
+  '
+1q:test name and F: messages don't propagate into subsequent errors (passing expected to fail test)
+F:BUG:The test's name and F: message should not be deisplayed after the bad section name error.
+>FN: starting.
+>test
+>Test FN was expected to fail, but passed.
+>Was testing: test
+>${FAIL}FN: test XPassed.
+>${f}The following may (or may not) help identifying the cause:
+>  message
+>Test FN failed: bad section name: bad
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}The following may (or may not) help identifying the cause:
+>  message
+
+  ZTST_continue=0 \
+  ztst-text FN '
+    %test
+      echo test >&$ZTST_fd
+    1:test
+    F:message
+    %bad
+  '
+1q:test name and F: messages don't propagate into subsequent errors (failing test)
+F:BUG:The test's name and F: message should not be deisplayed after the bad section name error.
+>FN: starting.
+>test
+>Test FN failed: bad status 0, expected 1 from:
+>  echo test >&\$ZTST_fd
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}The following may (or may not) help identifying the cause:
+>  message
+>Test FN failed: bad section name: bad
+>Was testing: test
+>${FAIL}FN: test failed.
+>${f}The following may (or may not) help identifying the cause:
+>  message
