@@ -156,7 +156,7 @@ if [[ ! $ZTST_srcroot/Test/ztst.zsh -ef $0 ]]; then
 fi
 
 # Setup test specific run directory and cd into it.
-ZTST_rundir=$ZTST_objroot/Test/rundirs.tmp/${${ZTST_testfile#$ZTST_srcroot/Test/}%.ztst}
+ZTST_rundir=$ZTST_objroot/Test/rundirs.tmp/${${ZTST_testfile##($ZTST_srcroot/Test/|/)}%.ztst}
 if ! rm -rf $ZTST_rundir || ! mkdir -p $ZTST_rundir || ! chmod go-w $ZTST_rundir; then
   ZTST_testfailed "can't create $ZTST_rundir for exclusive use."
   exit 1
