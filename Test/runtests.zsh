@@ -58,7 +58,7 @@ get-cpu-count() 3>&2 &>/dev/null {
 }
 
 run-test() {
-  $ZTST_exe +Z -f $ZTST_srcdir/ztst.zsh $test
+  $ZTST_exe +Z -f -- $ZTST_srcdir/ztst.zsh $test
 }
 
 typeset -a passing=() skipped=() failing=()
@@ -86,12 +86,12 @@ run-tests-in-parallel() {
 
   # Setup data directory.
   local datadir=$0:h/rundata.tmp
-  [[ -d $datadir ]] || mkdir $datadir
+  [[ -d $datadir ]] || mkdir -- $datadir
 
   # Setup logging, if requested.
   if (( ZTST_log )); then
     typeset -F SECONDS
-    rm -f $datadir/runtests.log
+    rm -f -- $datadir/runtests.log
     local -i log_fd && exec {log_fd}>$datadir/runtests.log
     local -a log=(print -u$log_fd -f "%8.3f %s\n" SECONDS)
   fi
@@ -115,8 +115,8 @@ run-tests-in-parallel() {
   tests=(${${(on)tests}#*-})
 
   # Setup FIFO for run results.
-  rm -f $datadir/runresults.fifo
-  mkfifo $datadir/runresults.fifo
+  rm -f -- $datadir/runresults.fifo
+  mkfifo -- $datadir/runresults.fifo
   typeset -i fifo_fd && exec {fifo_fd}<>$datadir/runresults.fifo
 
   # Start up to ZTST_jobs jobs. Each job runs a single test, records
@@ -164,7 +164,7 @@ run-tests-in-parallel() {
   # Wait for all jobs to finish and close the run result FIFO.
   wait
   exec {fifo_fd}>&-
-  rm -f $datadir/runresults.fifo
+  rm -f -- $datadir/runresults.fifo
 
   # Save run times.
   typeset -p 1 test2cpu test2real >$datadir/runtimes.zsh

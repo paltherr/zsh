@@ -332,7 +332,7 @@ ZTST_diff() {
     cmd=( command diff -u )
     [[ $OSTYPE != (aix|solaris)* ]] && cmd+=( -a )
 
-    out=( ${(f)"$( $cmd "$@" )"} ) || ret=$?
+    out=( ${(f)"$( $cmd -- "$@" )"} ) || ret=$?
 
     # massage + colorize diff
     (( ret )) && {
@@ -400,8 +400,8 @@ ZTST_test() {
   integer expected_to_fail ZTST_failures
 
   while (( ! ZTST_testfailed || ZTST_continue )); do
-    rm -f $ZTST_in $ZTST_out $ZTST_err
-    touch $ZTST_in $ZTST_out $ZTST_err
+    rm -f -- $ZTST_in $ZTST_out $ZTST_err
+    touch -- $ZTST_in $ZTST_out $ZTST_err
     ZTST_message=''
     ZTST_failmsg=''
     found=0
@@ -523,7 +523,7 @@ $(<$ZTST_terr)"
       # Now check output and error.
       if [[ $ZTST_flags = *q* && -s $ZTST_out ]]; then
 	substlines="$(<$ZTST_out)"
-	rm -rf $ZTST_out
+	rm -rf -- $ZTST_out
         print -r - "${(e)substlines}" >$ZTST_out
       fi
       if [[ $ZTST_flags != *d* ]] && ! $ZTST_diff $diff_out $ZTST_out $ZTST_tout; then
@@ -539,7 +539,7 @@ $(<$ZTST_terr)}"
       fi
       if [[ $ZTST_flags = *q* && -s $ZTST_err ]]; then
 	substlines="$(<$ZTST_err)"
-	rm -rf $ZTST_err
+	rm -rf -- $ZTST_err
         print -r - "${(e)substlines}" >$ZTST_err
       fi
       if [[ $ZTST_flags != *D* ]] && ! $ZTST_diff $diff_err $ZTST_err $ZTST_terr; then
@@ -572,14 +572,14 @@ $ZTST_code"
 
 ZTST_boot_and_run() {
   # Setup the test specific run directory.
-  if ! rm -rf $ZTST_rundir || ! mkdir -p $ZTST_rundir || ! chmod go-w $ZTST_rundir; then
+  if ! rm -rf -- $ZTST_rundir || ! mkdir -p -- $ZTST_rundir || ! chmod -- go-w $ZTST_rundir; then
     ZTST_testfailed "can't create $ZTST_rundir for exclusive use."
     return 1
   fi
 
   # Run the test, this time for real.
   export ZTST_booted=1
-  $ZTST_zsh +Z -f $ZTST_srcroot/Test/ztst.zsh "$ZTST_mainargs[@]"
+  $ZTST_zsh +Z -f -- $ZTST_srcroot/Test/ztst.zsh "$ZTST_mainargs[@]"
   integer result=$?
 
   # Handle exits caused by OS signals.
@@ -597,7 +597,7 @@ ZTST_boot_and_run() {
 unset ZTST_srcdir ZTST_exe
 
 # Cd into the test specific run directory and run the test for real.
-cd $ZTST_rundir
+cd -- $ZTST_rundir
 
 # Remember which sections we've done.
 typeset -A ZTST_sects=(prep 0 test 0 clean 0)
