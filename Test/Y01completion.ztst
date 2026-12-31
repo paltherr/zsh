@@ -4,6 +4,9 @@
   ZSH_TEST_LANG=$(ZTST_find_UTF8)
   if ( zmodload zsh/zpty 2>/dev/null ); then
     . $ZTST_comptest
+    mkdir bin
+    touch bin/mycmd.zsh
+    chmod 755 bin/mycmd.zsh
     mkdir comp.tmp
     cd comp.tmp
     comptestinit &&
@@ -193,16 +196,15 @@ F:regression test workers/51641
 >FI:{file2}
 F:regression test workers/42164
 
-# Depends on path assignment in comptestinit
-  comptesteval "path=( $ZTST_srcroot/Test )"
-  comptest $'zt\t'
+  comptesteval "path=( $ZTST_rundir/bin )"
+  comptest $'my\t'
 0:command
->line: {ztst.zsh }{}
+>line: {mycmd.zsh }{}
 
-  comptesteval "path=( $ZTST_srcroot/Test )"
-  comptest $':;zt\t'
+  comptesteval "path=( $ZTST_rundir/bin )"
+  comptest $':;my\t'
 0:command after separator
->line: {:;ztst.zsh }{}
+>line: {:;mycmd.zsh }{}
 F:regression test workers/32182
 
   comptest $'for f in 1; do < x\C-b\C-b\t'

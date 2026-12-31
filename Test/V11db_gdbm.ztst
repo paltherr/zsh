@@ -338,21 +338,21 @@
 
  ztie -d db/gdbm -f $dbfile dbase
  zgdbmpath dbase
- [[ $REPLY = $ZTST_rundir/db.gdbm ]] && echo correct
+ echo $REPLY
  zuntie dbase
  ztie -r -d db/gdbm -f $dbfile dbase
  zgdbmpath dbase
- [[ $REPLY = $ZTST_rundir/db.gdbm ]] && echo correct
+ echo $REPLY
  zuntie -u dbase
  local -n rbase=dbase
  ztie -r -d db/gdbm -f $dbfile rbase
  zgdbmpath rbase
- [[ $REPLY = $ZTST_rundir/db.gdbm ]] && echo correct
+ echo $REPLY
  zuntie -u rbase
-0:zgdbmpath builtin
->correct
->correct
->correct
+0q:zgdbmpath builtin
+>$ZTST_rundir:P/db.gdbm
+>$ZTST_rundir:P/db.gdbm
+>$ZTST_rundir:P/db.gdbm
 
  ztie -d db/gdbm -f $dbfile dbase
  fun() { while read line; do echo $line; done }
