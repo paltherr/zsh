@@ -1459,14 +1459,12 @@ F:Regression test for workers/41811
 0:LOCAL_LOOPS
 >continue
 >(anon):5: `continue' active at end of function scope
->(anon):5: `break' active at end of function scope
 >loop-end
 >break
 >(anon):5: `break' active at end of function scope
 >loop-end
 >continue
 >(anon):5: `continue' active at end of function scope
->(anon):5: `break' active at end of function scope
 >loop-end
 >break
 >(anon):5: `break' active at end of function scope
