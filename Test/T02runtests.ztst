@@ -66,6 +66,8 @@
     ZTST_show_passing=1 \
     ZTST_jobs=0 \
     ZTST_log=0 \
+    ZTST_tmproot=$ZTST_rundir \
+    ZTST_noclean=1 \
     ZTST_testlist=${(F)@} \
       $ZTST_zsh +Z -f $ZTST_srcroot/Test/runtests.zsh
   }

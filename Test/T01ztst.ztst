@@ -26,6 +26,8 @@
     ZTST_exe=$ZTST_zsh \
     ZTST_srcdir=$ZTST_srcroot/Test \
     ZTST_failcolor=$failcolor \
+    ZTST_tmproot=$ZTST_rundir \
+    ZTST_runroot= \
       $ZTST_zsh +Z -f $ZTST_srcroot/Test/ztst.zsh "$@"
   }
 

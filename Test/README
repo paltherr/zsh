@@ -60,3 +60,5 @@ run sequentially and in alphabetical order when run in parallel.
 
 Instructions on how to write scripts are given in B01cd.ztst, which acts as
 a model.
+
+TODO: Document ZTST_tmproot and ZTST_noclean.

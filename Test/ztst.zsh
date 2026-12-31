@@ -51,6 +51,12 @@ ZTST_srcroot=$ZTST_srcdir:a:h
 # Root directory of the object tree (where file "config.h" is located)
 ZTST_objroot=$ZTST_exe:a:h:h
 
+# Root directory for temporary files
+ZTST_tmproot=${${ZTST_tmproot:a}:-$ZTST_objroot/Test}
+
+# Root directory for run directories
+ZTST_runroot=${${ZTST_runroot:a}:-$ZTST_tmproot/ztst-rundirs.tmp}
+
 # Path to the "zsh" binary
 ZTST_zsh=$ZTST_objroot/Src/zsh
 
@@ -159,7 +165,7 @@ if [[ ! $ZTST_srcroot/Test/ztst.zsh -ef $0 ]]; then
 fi
 
 # The test specific run directory
-ZTST_rundir=$ZTST_objroot/Test/rundirs.tmp/${${ZTST_testfile##($ZTST_srcroot/Test/|/)}%.ztst}
+ZTST_rundir=$ZTST_runroot/${${ZTST_testfile##($ZTST_srcroot/Test/|/)}%.ztst}
 
 # Create all temporary files inside the test specific run directory.
 TMPPREFIX=$ZTST_rundir/zsh
@@ -593,8 +599,8 @@ ZTST_boot_and_run() {
 # If not yet booted, boot, run, and exit.
 (( ZTST_booted )) || { ZTST_boot_and_run; exit $? }
 
-# Unset relative paths inherited from the Makefile.
-unset ZTST_srcdir ZTST_exe
+# Unset redundant parameters not meant to be used in tests.
+unset ZTST_srcdir ZTST_exe ZTST_tmproot ZTST_runroot
 
 # Cd into the test specific run directory and run the test for real.
 cd -- $ZTST_rundir
